@@ -1,10 +1,8 @@
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import api from "../api.js";
 import { t } from "../i18n.js";
 
 export function useConversationCreation({
-	users,
-	dms,
 	error,
 	refreshAndOpen,
 	openGroupDialog,
@@ -12,15 +10,7 @@ export function useConversationCreation({
 }) {
 	const showAddConversation = ref(false);
 	const openingDmUserId = ref(null);
-
-	const usersWithoutDm = computed(() => {
-		const existingDmUserIds = new Set(
-			dms.value.map((dm) => Number(dm.otherUser?.id)),
-		);
-		return users.value.filter(
-			(user) => !existingDmUserIds.has(Number(user.id)),
-		);
-	});
+	const sendingRequestUserId = ref(null);
 
 	function openAddConversation() {
 		error.value = "";
@@ -60,13 +50,32 @@ export function useConversationCreation({
 		}
 	}
 
+	async function sendFriendRequest(user) {
+		if (!user || sendingRequestUserId.value !== null) {
+			return { ok: false, error: t("common.opening") };
+		}
+
+		sendingRequestUserId.value = Number(user.id);
+		error.value = "";
+		try {
+			await conversationApi.sendFriendRequest(user.id);
+			return { ok: true };
+		} catch (currentError) {
+			error.value = currentError.message;
+			return { ok: false, error: currentError.message };
+		} finally {
+			sendingRequestUserId.value = null;
+		}
+	}
+
 	return {
 		show: showAddConversation,
-		usersWithoutDm,
 		openingDmUserId,
+		sendingRequestUserId,
 		open: openAddConversation,
 		close: closeAddConversation,
 		startGroupCreation,
 		openDm,
+		sendFriendRequest,
 	};
 }

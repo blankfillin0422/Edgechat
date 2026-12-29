@@ -94,7 +94,7 @@ for (const [label, storedValue] of [
 test("本站完整 URL 保存为原子保护的本地 key，外链不阻止无关孤儿清理", async () => {
 	const local = createHarness();
 	const saved = await updateSiteSettings(local.db, {
-		siteName: "Edgechat",
+		siteName: "SkyChat",
 		siteIconUrl: "https://chat.example/files/1%2Ficon.png",
 		siteOrigin: "https://chat.example",
 	});
@@ -114,13 +114,16 @@ test("本站完整 URL 保存为原子保护的本地 key，外链不阻止无�
 
 	const external = createHarness("1/orphan.png");
 	await updateSiteSettings(external.db, {
-		siteName: "Edgechat",
+		siteName: "SkyChat",
 		siteIconUrl: "https://cdn.example/icon.png",
 		siteOrigin: "https://chat.example",
 	});
 	assert.deepEqual(await getSiteSettings(external.db), {
-		siteName: "Edgechat",
+		siteName: "SkyChat",
 		siteIconUrl: "https://cdn.example/icon.png",
+		loginBgUrl: "",
+		newsUrl: "",
+		mailUrl: "",
 			colorTheme: "default",
 	});
 	const externalDeletes = [];
@@ -170,7 +173,7 @@ test("管理 API 将站点图标竞态映射为明确业务错误", async () => 
 			method: "PATCH",
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify({
-				siteName: "Edgechat",
+				siteName: "SkyChat",
 				siteIconUrl: "https://chat.example/files/1%2Ficon.png",
 			}),
 		}),
@@ -178,7 +181,7 @@ test("管理 API 将站点图标竞态映射为明确业务错误", async () => 
 	);
 	assert.equal(response.status, 400);
 	assert.deepEqual(await response.json(), {
-		error: "站点图标文件不存在或正在清理，请重新上传",
+		error: "站点图片文件不存在或正在清理，请重新上传",
 	});
 });
 

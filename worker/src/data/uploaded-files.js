@@ -123,7 +123,7 @@ export async function canAccessFile(db, key, userId = null, trustedOrigins = [])
 	const cleanKey = String(key || "");
 	if (!cleanKey) return false;
 
-	// 头像与当前站点图标是公开资料；未保存的上传仍需上传者认证才能预览。
+	// 头像、当前站点图标与登录背景图是公开资料；未保存的上传仍需上传者认证才能预览。
 	const publicRefs = await db
 		.prepare(
 			`SELECT (
@@ -131,6 +131,7 @@ export async function canAccessFile(db, key, userId = null, trustedOrigins = [])
 			     OR EXISTS (SELECT 1 FROM channels WHERE avatar_key = ? AND deleted_at IS NULL)
 			   ) AS public_reference,
 			   (SELECT setting_value FROM site_settings WHERE setting_key = 'site_icon_url') AS site_icon_url,
+			   (SELECT setting_value FROM site_settings WHERE setting_key = 'site_login_bg_url') AS site_login_bg_url,
 			   (SELECT content_type FROM uploaded_files WHERE object_key = ?) AS site_icon_content_type
 			 WHERE NOT EXISTS (SELECT 1 FROM pending_r2_delete WHERE object_key = ?)`,
 		)
@@ -140,8 +141,10 @@ export async function canAccessFile(db, key, userId = null, trustedOrigins = [])
 	if (!refs) return false;
 	if (refs.public_reference) return true;
 	const icon = classifyStoredSiteIcon(refs.site_icon_url, trustedOrigins);
+	const loginBg = classifyStoredSiteIcon(refs.site_login_bg_url, trustedOrigins);
 	const iconContentType = normalizeContentType(refs.site_icon_content_type);
-	if (icon.kind === 'local' && icon.key === cleanKey &&
+	if (((icon.kind === 'local' && icon.key === cleanKey) ||
+		(loginBg.kind === 'local' && loginBg.key === cleanKey)) &&
 		iconContentType.startsWith('image/') && iconContentType !== 'image/svg+xml') return true;
 	// Number(null) 为 0；公开群附件也必须先有有效身份，不能把无会话当成用户放行。
 	const readerId = Number(userId);

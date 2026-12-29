@@ -24,7 +24,6 @@ export function useActiveRoom({ activeRoom }) {
 			id: channel.id,
 			kind: channel.kind,
 			name: channel.name,
-			isGeneral: Boolean(channel.isGeneral),
 			description: channel.description,
 			avatarUrl: channel.avatarUrl || "",
 			avatarKey: channel.avatarKey || "",
@@ -69,7 +68,7 @@ export function useActiveRoom({ activeRoom }) {
 		if (room.memberCount) {
 			return t("chat.memberCount", { count: room.memberCount });
 		}
-		return room.isGeneral ? t("chat.generalGroup") : t("chat.groupConversation");
+		return t("chat.groupConversation");
 	}
 
 	return {

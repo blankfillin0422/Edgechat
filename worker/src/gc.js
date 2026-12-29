@@ -514,7 +514,6 @@ async function runHardDeleteChannelsStep(env, config, summary, budget) {
 		 WHERE deleted_at IS NOT NULL
 		   AND deleted_at < datetime('now', ?)
 		   AND kind IN ('public', 'private')
-		   AND name != 'general'
 		 ORDER BY id ASC LIMIT ?`,
 	)
 		.bind(cutoff, channelBatchSize)

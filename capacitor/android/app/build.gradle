@@ -12,10 +12,10 @@ def edgechatVersionCode = (project.findProperty('edgechatVersionCode') ?: '1').t
 def edgechatVersionName = project.findProperty('edgechatVersionName') ?: new JsonSlurper().parse(rootProject.file('../../package.json')).version
 
 android {
-    namespace = "com.aozorae.edgechat.web"
+    namespace = "com.edgechat.web"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.aozorae.edgechat.web"
+        applicationId "com.edgechat.web"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode edgechatVersionCode

@@ -4,7 +4,7 @@ import {
 	listRoomMemberIds,
 } from "./data/unread.js";
 import { notifyUserInbox } from "./do-bridge.js";
-import { enqueueTelegramNotification } from "./integrations/telegram/notifications.js";
+import { notifyUserChannels } from "./integrations/notification-channels/send.js";
 
 function logProjectionFailure(message, data) {
 	console.warn(JSON.stringify({ message, ...data }));
@@ -16,9 +16,9 @@ export function createUnreadProjection({
 	listMemberIds = listRoomMemberIds,
 	notifyInbox = notifyUserInbox,
 	logFailure = logProjectionFailure,
-	enqueueNotification = enqueueTelegramNotification,
+	notifyChannels = notifyUserChannels,
 } = {}) {
-	async function notifyRecipient(env, room, message, userId, replyToSenderId, senderId) {
+	async function notifyRecipient(env, room, message, userId, replyToSenderId, senderId, origin = "") {
 		try {
 			const mentionsMe = (message.mentionUserIds || []).includes(Number(userId));
 			const replyToMe =
@@ -58,16 +58,20 @@ export function createUnreadProjection({
 			});
 		}
 		if (room.kind === "dm" || (message.mentionUserIds || []).includes(Number(userId))) {
+			// 个人推送（Bark / NotifyMe / ntfy / Webhook / Telegram）：私信全推、群聊仅 @，
+			// 异步直发，失败只记日志、不影响消息主流程。origin 是发送者本次请求的 origin，
+			// 推送链接未配置时用它回退（见 send.js 的 resolveSiteLink）。
 			try {
-				await enqueueNotification(env, {
+				await notifyChannels(env, {
 					userId,
 					senderId,
 					room,
 					message,
 					kind: room.kind === "dm" ? "dm" : "mention",
+					origin,
 				});
 			} catch (error) {
-				logFailure("telegram notification projection failed", {
+				logFailure("user notification channels projection failed", {
 					roomId: Number(room.id), userId: Number(userId),
 					error: error instanceof Error ? error.message : String(error),
 				});
@@ -77,7 +81,7 @@ export function createUnreadProjection({
 
 	return async function projectUnreadMessage(
 		env,
-		{ room, senderId, message, replyToSenderId = null },
+		{ room, senderId, message, replyToSenderId = null, origin = "" },
 	) {
 		try {
 			const memberIds = await listMemberIds(env.DB, room.id);
@@ -86,7 +90,7 @@ export function createUnreadProjection({
 			);
 			await Promise.all(
 				recipientIds.map((userId) =>
-					notifyRecipient(env, room, message, userId, replyToSenderId, senderId),
+					notifyRecipient(env, room, message, userId, replyToSenderId, senderId, origin),
 				),
 			);
 		} catch (error) {

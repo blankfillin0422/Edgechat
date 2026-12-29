@@ -66,7 +66,7 @@ test('真实 D1：旧库默认不写入，主题持久化、恢复与名称/图�
   await updateSiteSettings(h.db, { siteName: 'Keep name', siteIconUrl: 'https://cdn.example/icon.png' });
   const changed = await h.request({ colorTheme: 'cream-sakura' }, 'editor');
   assert.equal(changed.status, 200);
-  assert.deepEqual(changed.body.site, { siteName: 'Keep name', siteIconUrl: 'https://cdn.example/icon.png', colorTheme: 'cream-sakura' });
+  assert.deepEqual(changed.body.site, { siteName: 'Keep name', siteIconUrl: 'https://cdn.example/icon.png', loginBgUrl: '', newsUrl: '', mailUrl: '', colorTheme: 'cream-sakura' });
   assert.equal((await h.request(undefined, '', '/api/site')).body.site.colorTheme, 'cream-sakura');
   const reopened = new SQL.Database(h.database.export());
   assert.equal((await getSiteSettings(createD1Adapter(reopened))).colorTheme, 'cream-sakura');

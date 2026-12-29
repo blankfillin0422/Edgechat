@@ -65,7 +65,7 @@ test("回复关系只接受同房间存活消息，并返回可点击的解密�
 	const { database, env } = createEnvironment();
 	const aliceId = insertUser(database, "alice", "Alice");
 	const bobId = insertUser(database, "bob", "Bob");
-	const generalId = Number(database.exec("SELECT id FROM channels WHERE name = 'general'")[0].values[0][0]);
+	const generalId = createRoom(database, { kind: "public", name: "general", userIds: [aliceId, bobId] });
 	const otherRoomId = createRoom(database, {
 		kind: "private",
 		name: "other-room",

@@ -14,7 +14,6 @@ function mapChannelItem(channel, subtitle) {
 		key: `${channel.kind}:${channel.id}`,
 		id: channel.id,
 		kind: channel.kind,
-		isGeneral: Boolean(channel.isGeneral),
 		title: channel.name,
 		subtitle,
 		avatarUrl: channel.avatarUrl || "",
@@ -54,20 +53,14 @@ export function useChatSidebar({ applyActiveChannel, selectDm, sidebarApi = api 
 			.map((channel) =>
 				mapChannelItem(
 					channel,
-					channel.isGeneral
-							? t('chat.generalGroup')
-							: t('chat.owner', {
-								name: channel.ownerDisplayName || t('common.unknown'),
-							}),
+					t('chat.owner', {
+						name: channel.ownerDisplayName || t('common.unknown'),
+					}),
 				),
 			);
 
 		return [...dmItems, ...channelItems].sort((left, right) => {
-				if (left.isGeneral !== right.isGeneral) {
-					return left.isGeneral ? -1 : 1;
-				}
-
-				const leftTime = left.lastMessageAt
+			const leftTime = left.lastMessageAt
 				? new Date(left.lastMessageAt).getTime()
 				: 0;
 			const rightTime = right.lastMessageAt

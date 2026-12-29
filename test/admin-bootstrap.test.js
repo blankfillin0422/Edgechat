@@ -41,7 +41,8 @@ test('首次安装：只有 schema 无法登录，初始化后能登录、访问
   assert.equal((await h.request('/admin/overview', null, token)).status, 200);
   assert.equal((await h.request('/admin/register-links', { maxUses: 1 }, token)).status, 200);
   assert.equal((await h.env.DB.prepare('SELECT role_id FROM rbac_user_roles WHERE user_id = ?').bind(session.userId).first()).role_id, 1);
-  assert.equal((await h.env.DB.prepare('SELECT role FROM channel_members WHERE user_id = ?').bind(session.userId).first()).role, 'member');
+  // 建号不再自动加入任何群组（general 系统群机制已移除）。
+  assert.equal((await h.env.DB.prepare('SELECT COUNT(*) AS count FROM channel_members WHERE user_id = ?').bind(session.userId).first()).count, 0);
   assert.equal((await h.request('/auth/login', { ...credentials, password: 'wrong' })).status, 401);
 });
 

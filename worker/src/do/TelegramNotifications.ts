@@ -1,42 +1,19 @@
-import { deliverTelegramNotification, nextTelegramNotificationAt, type NotificationEnv } from "../integrations/telegram/notification-queue.ts";
-import { durableObjectHealth } from "../maintenance/do-health.ts";
-import { isVerifiedInternalRequest } from "../verified-identity.js";
-
-interface State {
-  storage: { setAlarm(time: number): Promise<void>; deleteAlarm(): Promise<void> };
-}
-
+// TelegramNotifications 已退役：Telegram 互通功能已删除，不再有任何代码调用它。
+// 但它的命名空间与存量数据保留（wang 2026-12-30 决定先留着、不删），所以这个类必须
+// 继续存在、继续被 index.js 导出、binding 也必须保留：新版本一旦不再导出该类，
+// Versions API 会因“新版本不再导出已有 Durable Object 所依赖的类”以 10064 拒绝部署（#44）。
+// 彻底删除该类与数据需要显式的 deleted_classes 迁移（不可逆），不要随手删这里。
 export class TelegramNotifications {
-  state: State;
-  env: NotificationEnv;
-  tail: Promise<unknown> = Promise.resolve();
-  constructor(state: State, env: NotificationEnv) { this.state = state; this.env = env; }
+	state;
+	env;
+	constructor(state, env) {
+		this.state = state;
+		this.env = env;
+	}
 
-  serial<T>(task: () => Promise<T>): Promise<T> {
-    const next = this.tail.then(task);
-    this.tail = next.catch(() => {});
-    return next;
-  }
+	async fetch() {
+		return Response.json({ error: "Gone" }, { status: 410 });
+	}
 
-  async schedule() {
-    const next = await nextTelegramNotificationAt(this.env);
-    if (next === null) await this.state.storage.deleteAlarm();
-    else await this.state.storage.setAlarm(Math.max(Date.now() + 1000, next));
-  }
-
-  async fetch(request: Request) {
-    const health = durableObjectHealth(request, "TelegramNotifications");
-    if (health) return health;
-    if (!isVerifiedInternalRequest(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
-    return this.serial(async () => { await this.schedule(); return Response.json({ ok: true }); });
-  }
-
-  async alarm() {
-    return this.serial(async () => {
-      // 提前持久化救援闹钟，网络请求或 Worker 中断不会让队列失去调度。
-      await this.state.storage.setAlarm(Date.now() + 60_000);
-      await deliverTelegramNotification(this.env);
-      await this.schedule();
-    });
-  }
+	async alarm() {}
 }

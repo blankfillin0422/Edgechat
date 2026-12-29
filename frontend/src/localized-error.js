@@ -6,6 +6,6 @@ export function localizeErrorMessage(value) {
 
 export function localizedError(error) {
   if (!(error instanceof Error)) return new Error(localizeErrorMessage(error));
-  error.message = localizeErrorMessage(error.message) || t('updates.checkFailed');
+  error.message = localizeErrorMessage(error.message) || error.message || t('common.unknown');
   return error;
 }

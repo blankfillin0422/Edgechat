@@ -8,7 +8,7 @@ beforeEach(async () => {
 	await setLocale(CHINESE_LOCALE);
 });
 
-test("general 在私信和其他群组之前永久置顶", () => {
+test("会话列表按最后消息时间排序，不再置顶 general", () => {
 	const sidebar = useChatSidebar({
 		applyActiveChannel() {},
 		selectDm() {},
@@ -21,7 +21,6 @@ test("general 在私信和其他群组之前永久置顶", () => {
 			id: 1,
 			name: "general",
 			kind: "public",
-			isGeneral: true,
 			isMember: true,
 			lastMessageAt: older,
 		},
@@ -29,7 +28,6 @@ test("general 在私信和其他群组之前永久置顶", () => {
 			id: 2,
 			name: "Team",
 			kind: "private",
-			isGeneral: false,
 			isMember: true,
 			lastMessageAt: newer,
 		},
@@ -37,7 +35,6 @@ test("general 在私信和其他群组之前永久置顶", () => {
 			id: 4,
 			name: "公开讨论",
 			kind: "public",
-			isGeneral: false,
 			isMember: false,
 			memberCount: 3,
 			lastMessageAt: newer,
@@ -54,9 +51,10 @@ test("general 在私信和其他群组之前永久置顶", () => {
 
 	assert.deepEqual(
 		sidebar.conversationItems.value.map((item) => item.key),
-		["public:1", "dm:3", "private:2"],
+		["dm:3", "private:2", "public:1"],
 	);
-	assert.equal(sidebar.conversationItems.value[0].subtitle, "全员群组");
+	// general 如今只是普通群，副标题与其它群一样显示群主，不再显示“全员群组”。
+	assert.equal(sidebar.conversationItems.value[2].subtitle, "群主 未知");
 	assert.deepEqual(
 		sidebar.publicGroupItems.value.map((item) => item.key),
 		["public:4"],

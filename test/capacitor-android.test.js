@@ -40,6 +40,10 @@ test("login submission reads the values currently displayed by Android WebView",
 
 test("Capacitor Android CI builds an independent tested APK", () => {
 	const workflow = read("../.github/workflows/capacitor-android-ci.yml");
+	// This test reads the workflow file itself, so the artifact name below
+	// must stay in sync with `name:` in capacitor-android-ci.yml.
+	// (Workflow files cannot be pushed by the snapshot tool, so they may
+	// land one commit later than this test — keep both sides in sync.)
 	const gradleRunner = read("../capacitor/scripts/run-gradle.mjs");
 	const appBuild = read("../capacitor/android/app/build.gradle");
 	const viteConfig = read("../frontend/vite.capacitor.config.js");
@@ -48,7 +52,7 @@ test("Capacitor Android CI builds an independent tested APK", () => {
 	assert.match(workflow, /android-actions\/setup-android@v3[\s\S]*packages: platform-tools/);
 	assert.match(workflow, /gradle\/actions\/wrapper-validation@v4/);
 	assert.match(workflow, /npm run build:capacitor/);
-	assert.match(workflow, /edgechat-capacitor-debug/);
+	assert.match(workflow, /skychat-capacitor-debug/);
 	assert.match(
 		workflow,
 		/capacitor\/android\/app\/build\/outputs\/apk\/debug\/app-debug\.apk/,
@@ -69,8 +73,8 @@ test("Capacitor Android CI builds an independent tested APK", () => {
 test("Capacitor keeps its published Android application ID", () => {
 	const config = JSON.parse(read("../capacitor/capacitor.config.json"));
 	const appBuild = read("../capacitor/android/app/build.gradle");
-	assert.equal(config.appId, "com.aozorae.edgechat.web");
-	assert.match(appBuild, /applicationId "com\.aozorae\.edgechat\.web"/);
+	assert.equal(config.appId, "com.edgechat.web");
+	assert.match(appBuild, /applicationId "com\.edgechat\.web"/);
 });
 
 test("Capacitor asks for a server at sign-in and registers the Kotlin bridge", () => {
@@ -80,10 +84,10 @@ test("Capacitor asks for a server at sign-in and registers the Kotlin bridge", (
 		"../frontend/src/components/chat/GroupSettingsDialog.vue",
 	);
 	const mainActivity = read(
-		"../capacitor/android/app/src/main/java/com/aozorae/edgechat/web/MainActivity.kt",
+		"../capacitor/android/app/src/main/java/com/edgechat/web/MainActivity.kt",
 	);
 	const plugin = read(
-		"../capacitor/android/app/src/main/java/com/aozorae/edgechat/web/nativebridge/EdgeChatNativePlugin.kt",
+		"../capacitor/android/app/src/main/java/com/edgechat/web/nativebridge/EdgeChatNativePlugin.kt",
 	);
 	assert.match(loginPage, /v-if="isCapacitorAndroid"/);
 	assert.match(loginPage, /new FormData\(event\.currentTarget\)/);

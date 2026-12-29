@@ -13,13 +13,48 @@ const emit = defineEmits<{
 	openProfile: [user: UserSummary];
 	unblocked: [userId: number];
 }>();
-const { query, view, loading, error, actionError, savingUserId, filteredUsers, load, selectView, unblock, dispose } = useContacts();
+const {
+	friends,
+	blockedUsers,
+	incoming,
+	outgoing,
+	query,
+	searchResults,
+	searchState,
+	searchError,
+	view,
+	loading,
+	error,
+	actionError,
+	savingUserId,
+	savingRequestId,
+	isFriend,
+	load,
+	selectView,
+	search,
+	sendFriendRequest,
+	respondRequest,
+	withdrawRequest,
+	unblock,
+	dispose,
+} = useContacts();
 
 watch(() => props.visible, (visible) => { if (visible) void load(true); }, { immediate: true });
 onBeforeUnmount(dispose);
 
 async function unblockContact(userId: number) {
 	if (await unblock(userId)) emit("unblocked", userId);
+}
+
+async function onSearchSubmit() {
+	await search();
+}
+
+function searchResultState(user: UserSummary) {
+	if (isFriend(user.id)) return "friend";
+	if (outgoing.value.some((item) => item.user.id === user.id && item.status === "pending")) return "pending";
+	if (outgoing.value.some((item) => item.user.id === user.id && item.status === "rejected")) return "rejected";
+	return "stranger";
 }
 </script>
 
@@ -32,19 +67,130 @@ async function unblockContact(userId: number) {
         </button>
         <h1>{{ t('contacts.title') }}</h1>
       </div>
-      <div class="contacts-page__filters" role="group" :aria-label="t('contacts.title')">
-        <button type="button" :aria-pressed="view === 'all'" :disabled="savingUserId !== null" @click="selectView('all')">{{ t('contacts.all') }}</button>
-        <button type="button" :aria-pressed="view === 'blocked'" :disabled="savingUserId !== null" @click="selectView('blocked')">{{ t('contacts.blocked') }}</button>
-      </div>
-      <label class="contacts-page__search">
+      <form class="contacts-page__search" @submit.prevent="onSearchSubmit">
         <Search :size="18" aria-hidden="true" />
         <span class="sr-only">{{ t('contacts.search') }}</span>
         <input v-model="query" type="search" :placeholder="t('contacts.search')" autocomplete="off" />
-      </label>
+        <UiButton variant="secondary" type="submit" :disabled="searchState === 'loading'">{{ t('contacts.searchButton') }}</UiButton>
+      </form>
+      <p v-if="searchError" class="contacts-page__error" role="alert">{{ searchError }}</p>
+      <div v-if="searchState === 'loading'" class="contacts-page__state" role="status">
+        <span class="contacts-page__spinner" aria-hidden="true"></span>
+        <span>{{ t('contacts.loading') }}</span>
+      </div>
+      <div v-else-if="searchState === 'notFound'" class="contacts-page__state" role="status">
+        <UsersRound :size="30" aria-hidden="true" />
+        <p>{{ t('contacts.noResults') }}</p>
+      </div>
+      <ul v-else-if="searchState === 'done' && searchResults.length" class="contacts-page__list" :aria-label="t('contacts.search')">
+        <li v-for="user in searchResults" :key="user.id">
+          <button
+            type="button"
+            class="contacts-page__row"
+            :aria-label="t('profile.view', { name: user.displayName || user.username })"
+            @click="emit('openProfile', user)"
+          >
+            <UiAvatar :src="user.avatarUrl" :fallback="user.displayName || user.username" size="md" />
+            <span>{{ user.displayName || user.username }}</span>
+            <small>@{{ user.username }}</small>
+          </button>
+          <UiButton
+            v-if="searchResultState(user) === 'stranger' || searchResultState(user) === 'rejected'"
+            variant="secondary"
+            size="sm"
+            :disabled="savingUserId !== null"
+            @click="sendFriendRequest(user)"
+          >
+            {{ t('contacts.addFriend') }}
+          </UiButton>
+          <span v-else-if="searchResultState(user) === 'pending'" class="contacts-page__hint">{{ t('contacts.waitingConfirmation') }}</span>
+          <span v-else class="contacts-page__hint">{{ t('conversation.alreadyFriend') }}</span>
+        </li>
+      </ul>
+      <p v-if="searchState === 'done' && !searchResults.length" class="contacts-page__state" role="status">{{ t('contacts.noResults') }}</p>
     </header>
 
     <section class="contacts-page__body" :aria-busy="loading">
       <p v-if="actionError" class="contacts-page__error" role="alert">{{ actionError }}</p>
+
+      <section v-if="incoming.length || outgoing.length" class="contacts-page__section" :aria-label="t('contacts.pendingRequests')">
+        <h2>{{ t('contacts.pendingRequests') }}</h2>
+        <div v-if="incoming.length">
+          <h3>{{ t('contacts.incomingRequests') }}</h3>
+          <ul class="contacts-page__list">
+            <li v-for="request in incoming" :key="request.id">
+              <button
+                type="button"
+                class="contacts-page__row"
+                :aria-label="t('profile.view', { name: request.user.displayName || request.user.username })"
+                @click="emit('openProfile', request.user)"
+              >
+                <UiAvatar :src="request.user.avatarUrl" :fallback="request.user.displayName || request.user.username" size="md" />
+                <span>{{ request.user.displayName || request.user.username }}</span>
+                <small>@{{ request.user.username }}</small>
+              </button>
+              <UiButton
+                variant="secondary"
+                size="sm"
+                :disabled="savingRequestId !== null"
+                @click="respondRequest(request.id, 'accept')"
+              >
+                {{ t('contacts.accept') }}
+              </UiButton>
+              <UiButton
+                variant="secondary"
+                size="sm"
+                :disabled="savingRequestId !== null"
+                @click="respondRequest(request.id, 'reject')"
+              >
+                {{ t('contacts.reject') }}
+              </UiButton>
+            </li>
+          </ul>
+        </div>
+        <div v-if="outgoing.length">
+          <h3>{{ t('contacts.outgoingRequests') }}</h3>
+          <ul class="contacts-page__list">
+            <li v-for="request in outgoing" :key="request.id">
+              <button
+                type="button"
+                class="contacts-page__row"
+                :aria-label="t('profile.view', { name: request.user.displayName || request.user.username })"
+                @click="emit('openProfile', request.user)"
+              >
+                <UiAvatar :src="request.user.avatarUrl" :fallback="request.user.displayName || request.user.username" size="md" />
+                <span>{{ request.user.displayName || request.user.username }}</span>
+                <small>@{{ request.user.username }}</small>
+              </button>
+              <span v-if="request.status === 'pending'" class="contacts-page__hint">{{ t('contacts.waitingConfirmation') }}</span>
+              <span v-else class="contacts-page__hint">{{ t('contacts.requestRejected') }}</span>
+              <UiButton
+                v-if="request.status === 'pending'"
+                variant="secondary"
+                size="sm"
+                :disabled="savingRequestId !== null"
+                @click="withdrawRequest(request.id)"
+              >
+                {{ t('contacts.withdraw') }}
+              </UiButton>
+              <UiButton
+                v-else
+                variant="secondary"
+                size="sm"
+                :disabled="savingUserId !== null"
+                @click="sendFriendRequest(request.user)"
+              >
+                {{ t('contacts.addFriend') }}
+              </UiButton>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="contacts-page__filters" role="group" :aria-label="t('contacts.title')">
+        <button type="button" :aria-pressed="view === 'all'" :disabled="savingUserId !== null" @click="selectView('all')">{{ t('contacts.all') }}</button>
+        <button type="button" :aria-pressed="view === 'blocked'" :disabled="savingUserId !== null" @click="selectView('blocked')">{{ t('contacts.blocked') }}</button>
+      </div>
       <div v-if="loading" class="contacts-page__state" role="status">
         <span class="contacts-page__spinner" aria-hidden="true"></span>
         <span>{{ t('contacts.loading') }}</span>
@@ -54,36 +200,56 @@ async function unblockContact(userId: number) {
         <p>{{ t('contacts.loadFailed') }}</p>
         <UiButton variant="secondary" @click="load(true)">{{ t('common.retry') }}</UiButton>
       </div>
-      <div v-else-if="!filteredUsers.length" class="contacts-page__state" role="status">
-        <UsersRound :size="30" aria-hidden="true" />
-        <p>{{ query.trim() ? t('contacts.noResults') : t(view === 'blocked' ? 'contacts.blockedEmpty' : 'contacts.empty') }}</p>
-      </div>
-      <ul v-else class="contacts-page__list" :aria-label="t(view === 'blocked' ? 'contacts.blocked' : 'contacts.list')">
-        <li v-for="user in filteredUsers" :key="user.id">
-          <button
-            type="button"
-            class="contacts-page__row"
-            :aria-label="t('profile.view', { name: user.displayName || user.username })"
-            @click="emit('openProfile', user)"
-          >
-            <UiAvatar :src="user.avatarUrl" :fallback="user.displayName || user.username" size="md" />
-            <span>{{ user.displayName || user.username }}</span>
-          </button>
-          <button
-            v-if="view === 'blocked'"
-            type="button"
-            class="contacts-page__unblock"
-            :disabled="savingUserId !== null"
-            :aria-label="t('contacts.unblockNamed', { name: user.displayName || user.username })"
-            :aria-busy="savingUserId === user.id"
-            @click="unblockContact(user.id)"
-          >
-            <span v-if="savingUserId === user.id" class="contacts-page__spinner contacts-page__spinner--small" aria-hidden="true"></span>
-            <UserRoundCheck v-else :size="18" aria-hidden="true" />
-            <span>{{ t('chat.unblock') }}</span>
-          </button>
-        </li>
-      </ul>
+      <template v-else-if="view === 'all'">
+        <div v-if="!friends.length" class="contacts-page__state" role="status">
+          <UsersRound :size="30" aria-hidden="true" />
+          <p>{{ t('contacts.empty') }}</p>
+        </div>
+        <ul v-else class="contacts-page__list" :aria-label="t('contacts.list')">
+          <li v-for="user in friends" :key="user.id">
+            <button
+              type="button"
+              class="contacts-page__row"
+              :aria-label="t('profile.view', { name: user.displayName || user.username })"
+              @click="emit('openProfile', user)"
+            >
+              <UiAvatar :src="user.avatarUrl" :fallback="user.displayName || user.username" size="md" />
+              <span>{{ user.displayName || user.username }}</span>
+            </button>
+          </li>
+        </ul>
+      </template>
+      <template v-else>
+        <div v-if="!blockedUsers.length" class="contacts-page__state" role="status">
+          <UsersRound :size="30" aria-hidden="true" />
+          <p>{{ t('contacts.blockedEmpty') }}</p>
+        </div>
+        <ul v-else class="contacts-page__list" :aria-label="t('contacts.blocked')">
+          <li v-for="user in blockedUsers" :key="user.id">
+            <button
+              type="button"
+              class="contacts-page__row"
+              :aria-label="t('profile.view', { name: user.displayName || user.username })"
+              @click="emit('openProfile', user)"
+            >
+              <UiAvatar :src="user.avatarUrl" :fallback="user.displayName || user.username" size="md" />
+              <span>{{ user.displayName || user.username }}</span>
+            </button>
+            <button
+              type="button"
+              class="contacts-page__unblock"
+              :disabled="savingUserId !== null"
+              :aria-label="t('contacts.unblockNamed', { name: user.displayName || user.username })"
+              :aria-busy="savingUserId === user.id"
+              @click="unblockContact(user.id)"
+            >
+              <span v-if="savingUserId === user.id" class="contacts-page__spinner contacts-page__spinner--small" aria-hidden="true"></span>
+              <UserRoundCheck v-else :size="18" aria-hidden="true" />
+              <span>{{ t('chat.unblock') }}</span>
+            </button>
+          </li>
+        </ul>
+      </template>
     </section>
   </main>
 </template>
@@ -149,10 +315,14 @@ async function unblockContact(userId: number) {
   padding: 8px clamp(12px, 5vw, 64px) calc(24px + env(safe-area-inset-bottom));
 }
 
+.contacts-page__section { padding: 12px 0; border-bottom: 1px solid var(--chat-hover); }
+.contacts-page__section h2 { margin: 4px 0 8px; font-size: 16px; font-weight: 650; }
+.contacts-page__section h3 { margin: 12px 0 4px; color: var(--chat-muted); font-size: 13px; font-weight: 600; }
+
 .contacts-page__list { margin: 0; padding: 0; list-style: none; }
 .contacts-page__list li { display: flex; align-items: center; gap: 8px; }
 .contacts-page__list li + li { border-top: 1px solid var(--chat-hover); }
-.contacts-page__filters { display: flex; gap: 8px; }
+.contacts-page__filters { display: flex; gap: 8px; padding-top: 12px; }
 .contacts-page__filters button { min-height: 44px; padding: 0 16px; border: 1px solid var(--chat-line); border-radius: 6px; background: transparent; color: var(--chat-muted); font: inherit; cursor: pointer; }
 .contacts-page__filters button[aria-pressed="true"] { border-color: var(--chat-accent); background: var(--chat-selected); color: var(--chat-accent); }
 .contacts-page__filters button:hover, .contacts-page__unblock:hover { background: var(--chat-hover); }
@@ -160,6 +330,7 @@ async function unblockContact(userId: number) {
 .contacts-page__unblock { display: inline-flex; flex: 0 0 auto; min-height: 44px; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--chat-accent); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .contacts-page__filters button:disabled, .contacts-page__unblock:disabled { opacity: 0.6; cursor: wait; }
 .contacts-page__error { color: var(--chat-danger); font-size: 14px; }
+.contacts-page__hint { flex: 0 0 auto; color: var(--chat-muted); font-size: 13px; white-space: nowrap; }
 
 .contacts-page__row {
   display: flex;
@@ -183,6 +354,7 @@ async function unblockContact(userId: number) {
 .contacts-page__row:active { background: var(--chat-selected); }
 .contacts-page__row:focus-visible, .contacts-page__menu:focus-visible { outline: 2px solid var(--chat-accent); outline-offset: 2px; }
 .contacts-page__row > span { min-width: 0; overflow: hidden; font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.contacts-page__row > small { color: var(--chat-muted); font-size: 13px; }
 .contacts-page__row .ui-avatar { width: 42px; height: 42px; border-radius: 50%; box-shadow: none; }
 
 .contacts-page__state {

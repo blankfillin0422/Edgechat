@@ -1,5 +1,6 @@
 import { ensureDmChannel } from '../data/dm-provisioning.js';
 import { listAdminDms, listUserDms } from '../data/dm-queries.js';
+import { areFriends } from '../data/friend-requests.ts';
 import { getUserBlockStatus } from '../data/user-blocks.ts';
 import { errorResponse, parseJsonRequest } from '../utils.js';
 import { activeUserSql } from '../user-status.js';
@@ -33,6 +34,21 @@ export function registerDmRoutes(app) {
 
     if (!targetUser.results[0]) {
       return errorResponse('目标用户不存在', 404);
+    }
+
+    // 私聊须先是好友：新关系必须经过对方同意，不能直开私聊绕过好友请求流程。
+    // 已有私聊会话的双方例外——打开既有会话不产生新的未经同意的私聊。
+    const friends = await areFriends(c.env.DB, session.userId, targetUserId);
+    if (!friends) {
+      const dmKey = [session.userId, targetUserId].sort((a, b) => a - b).join(':');
+      const existing = await c.env.DB.prepare(
+        `SELECT id FROM channels WHERE kind = 'dm' AND dm_key = ? AND deleted_at IS NULL LIMIT 1`
+      )
+        .bind(dmKey)
+        .all();
+      if (!existing.results[0]) {
+        return errorResponse('请先添加对方为好友', 403);
+      }
     }
 
     const [channel, blockStatus] = await Promise.all([

@@ -101,13 +101,9 @@ test("窄屏演示导航避开输入区和聊天覆盖层", () => {
 	}
 });
 
-test("演示 Star 入口保留安全外链、无障碍标签与窄屏触控区域", () => {
-	assert.match(demoNavigator, /class="demo-navigator__star"[^>]*href="https:\/\/github\.com\/aozorae\/Edgechat"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*:title="t\('demo\.star'\)"[^>]*:aria-label="t\('demo\.star'\)"/s);
-	assert.match(demoNavigator, /<Star[^>]*aria-hidden="true"/);
-	assert.match(getStyleRule(demoNavigator, ".demo-navigator__star:focus-visible"), /outline:\s*2px solid/);
-	const mobileStyles = demoNavigator.slice(demoNavigator.indexOf("@media (max-width: 640px)"));
-	assert.match(getStyleRule(mobileStyles, ".demo-navigator__star"), /width:\s*44px;\s*height:\s*44px;/);
-	assert.match(getStyleRule(mobileStyles, ".demo-navigator__star span"), /display:\s*none;/);
+test("演示导航不再保留 GitHub Star 外链入口", () => {
+	assert.doesNotMatch(demoNavigator, /demo-navigator__star|github\.com/);
+	assert.doesNotMatch(demoNavigator, /<Star /);
 });
 
 test("聊天侧栏跟随全屏根节点且不污染后台根节点", () => {
@@ -139,18 +135,34 @@ test("桌面侧栏提供明确的个人设置入口并保留移动端入口", ()
 		assert.match(chatPage, /\.right-sidebar-action__label\s*{[^}]*font-size:\s*11px;/s);
 });
 
-	test("GitHub 仓库入口位于添加人员左侧并复用相同按钮尺寸", () => {
-		const githubLink = chatPage.indexOf('href="https://github.com/aozorae/Edgechat"');
+	test("新闻与邮箱入口位于添加人员左侧并复用相同按钮尺寸，未配置地址时隐藏", () => {
+		const newsLink = chatPage.indexOf(':href="store.site.newsUrl"');
+		const mailLink = chatPage.indexOf(':href="store.site.mailUrl"');
 		const addConversation = chatPage.indexOf(':title="t(\'chat.addPeople\')"');
-	assert.notEqual(githubLink, -1);
-	assert.ok(githubLink < addConversation);
-	assert.match(chatPage, /src="\/github\.svg"/);
-	assert.match(chatPage, /rel="noopener noreferrer"/);
+		assert.notEqual(newsLink, -1);
+		assert.notEqual(mailLink, -1);
+		assert.ok(newsLink < addConversation);
+		assert.ok(mailLink < addConversation);
+		assert.match(chatPage, /class="header-action header-action--news"/);
+		assert.match(chatPage, /class="header-action header-action--mail"/);
+		assert.match(chatPage, /v-if="store\.site\.newsUrl"/);
+		assert.match(chatPage, /v-if="store\.site\.mailUrl"/);
+		assert.doesNotMatch(chatPage, /github\.svg|github\.com\/aozorae/);
+		assert.doesNotMatch(chatPage, /header-action--github/);
 
-	const headerAction = getStyleRule(chatPage, ".header-action");
+		const headerAction = getStyleRule(chatPage, ".header-action");
 		assert.match(headerAction, /flex:\s*0 0 var\(--chat-control\);/);
 		assert.match(headerAction, /width:\s*var\(--chat-control\);/);
 		assert.match(headerAction, /height:\s*var\(--chat-control\);/);
+	});
+
+	test("窄屏隐藏新闻与邮箱入口，移动抽屉内保留同款入口", () => {
+		assert.match(chatPage, /\.header-action--news,\s*\.header-action--mail\s*{[^}]*display:\s*none;/s);
+		assert.match(mobileDrawer, /v-if="store\.site\.newsUrl"/);
+		assert.match(mobileDrawer, /v-if="store\.site\.mailUrl"/);
+		assert.match(mobileDrawer, /t\('nav\.news'\)/);
+		assert.match(mobileDrawer, /t\('nav\.mail'\)/);
+		assert.doesNotMatch(mobileDrawer, /github\.svg|github\.com\/aozorae/);
 	});
 
 	test("语言切换入口位于聊天页右上区域且移动端保持可达", () => {

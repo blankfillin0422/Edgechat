@@ -1,6 +1,5 @@
 import { hashPassword } from '../auth.js';
 import { isValidNewUsername, USERNAME_RULE_ERROR } from '../../../shared/username.ts';
-import { ensureGeneralChannelMembership } from '../data/general-channel.js';
 import {
   createRegistrationInvite,
   listActiveRegistrationInvites,
@@ -39,6 +38,9 @@ export function registerAdminRoutes(app) {
     const payload = await parseJsonRequest(c.req.raw);
     const siteName = payload.siteName === undefined ? undefined : String(payload.siteName || '').trim();
     const siteIconUrl = payload.siteIconUrl === undefined ? undefined : String(payload.siteIconUrl || '').trim();
+    const loginBgUrl = payload.loginBgUrl === undefined ? undefined : String(payload.loginBgUrl || '').trim();
+    const newsUrl = payload.newsUrl === undefined ? undefined : String(payload.newsUrl || '').trim();
+    const mailUrl = payload.mailUrl === undefined ? undefined : String(payload.mailUrl || '').trim();
     const colorTheme = payload.colorTheme;
 
     if (siteName === '') {
@@ -52,13 +54,16 @@ export function registerAdminRoutes(app) {
       const site = await updateSiteSettings(c.env.DB, {
         siteName,
         siteIconUrl,
+        loginBgUrl,
+        newsUrl,
+        mailUrl,
         colorTheme,
         siteOrigin: new URL(c.req.url).origin
       });
       return c.json({ site });
     } catch (error) {
       if (isR2ObjectUnavailableError(error)) {
-        return errorResponse('站点图标文件不存在或正在清理，请重新上传');
+        return errorResponse('站点图片文件不存在或正在清理，请重新上传');
       }
       throw error;
     }
@@ -159,8 +164,6 @@ export function registerAdminRoutes(app) {
         }
         throw error;
       });
-
-    await ensureGeneralChannelMembership(c.env.DB, result.meta.last_row_id);
 
     return c.json({
       user: {

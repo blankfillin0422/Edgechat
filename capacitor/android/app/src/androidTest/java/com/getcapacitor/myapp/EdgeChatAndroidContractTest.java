@@ -16,8 +16,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.webkit.WebView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
-import com.aozorae.edgechat.web.MainActivity;
-import com.aozorae.edgechat.web.nativebridge.EdgeChatNativePlugin;
+import com.edgechat.web.MainActivity;
+import com.edgechat.web.nativebridge.EdgeChatNativePlugin;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
@@ -32,7 +32,7 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class EdgeChatAndroidContractTest {
-    private static final String APPLICATION_ID = "com.aozorae.edgechat.web";
+    private static final String APPLICATION_ID = "com.edgechat.web";
 
     @Test
     public void appUsesProductionApplicationIdAndDeclaresAudioPermissions() throws Exception {
