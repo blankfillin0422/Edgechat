@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import api from '../api.js';
 import store from '../store.js';
 import TelegramNotificationSettings from '../components/settings/TelegramNotificationSettings.vue';
+import NotificationChannelsSettings from '../components/settings/NotificationChannelsSettings.vue';
 import VisualEffectsSettings from '../components/settings/VisualEffectsSettings.vue';
 import UiAvatar from '../components/ui/Avatar.vue';
 import LanguageSwitch from '../components/ui/LanguageSwitch.vue';
@@ -408,6 +409,7 @@ async function changePassword() {
         </section>
         <VisualEffectsSettings class="settings-section" />
         <TelegramNotificationSettings class="settings-section" />
+        <NotificationChannelsSettings class="settings-section" />
       </div>
 
       <nav class="settings-nav">

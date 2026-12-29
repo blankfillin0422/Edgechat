@@ -1,5 +1,5 @@
 {
-  "appId": "com.aozorae.edgechat.web",
+  "appId": "com.edgechat.web",
   "appName": "EdgeChat Web",
   "webDir": "../frontend/dist",
   "android": {

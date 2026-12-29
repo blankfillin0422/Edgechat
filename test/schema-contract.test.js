@@ -48,7 +48,13 @@ test("manifest is generated from executable SQLite schema and includes future ta
 test("fresh schema is baselined in ledger without replaying migration SQL", async () => {
   const manifest = await generateSchemaManifest();
   const plan = await buildD1MigrationPlan({ migrations: D1_MIGRATIONS, appliedMigrations: new Map(), artifacts: new Set(manifest.artifacts), readSql: (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8") });
-  assert.ok(plan.decisions.every(({ action }) => action === "baseline"));
+  assert.deepEqual(
+    plan.decisions.filter(({ action }) => action !== "baseline"),
+    // 新库 schema 已无 general 触发器，删除迁移以 DROP IF EXISTS 与按名删除
+    // 幂等执行一次（新库无匹配行，是空操作）；旧库的触发器与 general 数据
+    // 由修复清单清理，该迁移在旧库判定为基线。
+    [{ id: "2026-12-29-remove-general-channel", action: "apply" }],
+  );
   assert.match(plan.sql, new RegExp(`CREATE TABLE IF NOT EXISTS ${D1_MIGRATION_LEDGER}`));
   assert.doesNotMatch(plan.sql, /ALTER TABLE/);
 });
@@ -94,14 +100,17 @@ test("full schema executes baseline migration plan into ledger and passes system
     readSql: (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8")
   });
   db.exec(plan.sql);
-  assert.ok(plan.decisions.every(({ action }) => action === "baseline"));
+  assert.deepEqual(
+    plan.decisions.filter(({ action }) => action !== "baseline"),
+    [{ id: "2026-12-29-remove-general-channel", action: "apply" }],
+  );
   assert.deepEqual(plan.decisions.find(({ id }) => id === "2026-04-05-private-groups"), {
     id: "2026-04-05-private-groups", action: "baseline"
   });
   assert.doesNotMatch(plan.sql, /DROP TABLE channels|CREATE TABLE channels_new|ALTER TABLE channel_members/);
-  // 基线不能重建 channels；实际建号验证系统群触发器仍可用，而不只检查对象存在。
+  // 基线不能重建 channels；新库建号不再自动加入任何群组（也不再种子化 general）。
   db.exec("INSERT INTO users (username, password_hash, password_salt, display_name) VALUES ('baseline-probe', 'hash', 'salt', 'Baseline probe');");
-  assert.equal(rows(db, "SELECT COUNT(*) AS count FROM channel_members cm JOIN users u ON u.id = cm.user_id JOIN channels c ON c.id = cm.channel_id WHERE u.username = 'baseline-probe' AND c.name = 'general'")[0].count, 1);
+  assert.equal(rows(db, "SELECT COUNT(*) AS count FROM channel_members cm JOIN users u ON u.id = cm.user_id JOIN channels c ON c.id = cm.channel_id WHERE u.username = 'baseline-probe' AND c.name = 'general'")[0].count, 0);
   assert.equal((await inspectSchema(async (sql) => rows(db, sql), manifest)).status, "ok");
   const namespace = (service) => ({
     idFromName: (name) => name,

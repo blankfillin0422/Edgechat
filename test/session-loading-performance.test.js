@@ -53,7 +53,10 @@ function fixture(t) {
 		},
 		SESSIONS: createKvAdapter(),
 	};
-	const generalId = Number(database.exec("SELECT id FROM channels WHERE name = 'general'")[0].values[0][0]);
+	// schema 不再种子化 general：测试需要一个已有群时显式建一个普通公开群。
+	database.run("INSERT INTO channels (name, description, kind, created_by) VALUES ('general', '', 'public', NULL)");
+	const generalId = Number(database.exec("SELECT last_insert_rowid()")[0].values[0][0]);
+	database.run("INSERT INTO channel_members (channel_id, user_id, role) VALUES (?, 1, 'owner'), (?, 2, 'member')", [generalId, generalId]);
 	function message(channelId, { senderId = 2, mentions = [], replyTo = null, deleted = false, time = "2026-10-23 12:00:00" } = {}) {
 		database.run(`INSERT INTO messages (channel_id, sender_id, sender_kind, content, mention_user_ids, reply_to_sender_id, deleted_at, created_at)
 		 VALUES (?, ?, ?, 'hello', ?, ?, ?, ?)`, [channelId, senderId, senderId === null ? "external" : "local", JSON.stringify(mentions), replyTo, deleted ? time : null, time]);
@@ -123,16 +126,24 @@ test("移动会话刷新资料仍保留原 access token 截止时间", async (t)
 	assert.equal(JSON.parse(await h.env.SESSIONS.get(session.token)).expiresAt, session.expiresAt);
 });
 
-test("bootstrap 和独立群列表只读，系统群成员仍由 schema 触发器提供", async (t) => {
+test("bootstrap 和独立群列表只读，不会自动把用户加入任何群组", async (t) => {
 	const h = fixture(t);
+	h.database.run(
+		"INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (3, 'carol', 'Carol', 'hash', 'salt')"
+	);
+	const stranger = await createSession(h.env, {
+		id: 3, username: "carol", display_name: "Carol", is_super_admin: 0, session_version: 0,
+	});
 	const session = await webSession(h);
-	for (const path of ["/bootstrap", "/channels"]) {
-		h.calls.length = 0;
-		const response = await request(h, session.token, path);
-		assert.equal(response.status, 200);
-		const general = (await response.json()).channels.find((channel) => channel.isGeneral);
-		assert.equal(general.isMember, true);
-		assert.equal(h.calls.some(({ sql }) => /INSERT|UPDATE|DELETE/.test(sql)), false);
+	for (const [token, member] of [[session.token, true], [stranger.token, false]]) {
+		for (const path of ["/bootstrap", "/channels"]) {
+			h.calls.length = 0;
+			const response = await request(h, token, path);
+			assert.equal(response.status, 200);
+			const general = (await response.json()).channels.find((channel) => channel.name === "general");
+			assert.equal(general.isMember, member);
+			assert.equal(h.calls.some(({ sql }) => /INSERT|UPDATE|DELETE/.test(sql)), false);
+		}
 	}
 });
 

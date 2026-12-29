@@ -40,9 +40,9 @@ test('demo backend exposes chat, contacts, admin, storage and Telegram fixture d
   assert.equal(session.session.isAdmin, true);
   assert.equal(bootstrap.channels.some((channel) => channel.isGeneral), true);
 	assert.equal(bootstrap.dms.length, 1);
-	assert.equal(contacts.users.some((user) => user.id === session.session.userId), true);
+	assert.equal(contacts.users.some((user) => user.id === session.session.userId), false);
 	assert.equal(contacts.users.some((user) => user.displayName.length > 20), true);
-	assert.equal(contacts.users.filter((user) => user.displayName === 'Alice').length, 2);
+	assert.equal(contacts.users.filter((user) => user.displayName === 'Alice').length, 1);
 	assert.equal(contacts.users.some((user) => 'bio' in user || 'isAdmin' in user), false);
 	const general = await requestDemo('/channels/1/members');
 	assert.equal(general.members.find((member) => member.id === 1).isAdmin, true);

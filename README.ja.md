@@ -6,10 +6,10 @@
   <p>リアルタイムのグループチャットと DM · Telegram 双方向ブリッジ · 音声とファイル · メッセージと添付ファイルの暗号化保存</p>
 
   <p>
-    <img src="https://img.shields.io/github/license/aozorae/Edgechat?style=flat-square&color=blue" alt="license" />
-    <img src="https://img.shields.io/github/stars/aozorae/Edgechat?style=flat-square&color=orange" alt="stars" />
-    <img src="https://img.shields.io/github/forks/aozorae/Edgechat?style=flat-square" alt="forks" />
-    <img src="https://img.shields.io/github/last-commit/aozorae/Edgechat?style=flat-square" alt="last commit" />
+    <img src="https://img.shields.io/github/license/maxiang0422/Edgechat?style=flat-square&color=blue" alt="license" />
+    <img src="https://img.shields.io/github/stars/maxiang0422/Edgechat?style=flat-square&color=orange" alt="stars" />
+    <img src="https://img.shields.io/github/forks/maxiang0422/Edgechat?style=flat-square" alt="forks" />
+    <img src="https://img.shields.io/github/last-commit/maxiang0422/Edgechat?style=flat-square" alt="last commit" />
     <img src="https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white" alt="Cloudflare Workers" />
   </p>
 
@@ -17,13 +17,10 @@
     <a href="README.md">中文</a> ·
     <a href="README.en.md">English</a> ·
     <a href="README.ja.md"><b>日本語</b></a> ·
-    <a href="https://edgechat-demo.wcjxxgaq.workers.dev">オンラインデモ</a> ·
-    <a href="https://echat.azora.top/">プロジェクトドキュメント</a> ·
-    <a href="https://t.me/EdgeChatlounge">Telegram コミュニティ</a>
   </p>
 
   <p>
-    <a href="https://trendshift.io/repositories/140939?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-140939" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/140939/daily?language=JavaScript" alt="aozorae%2FEdgechat | Trendshift" width="250" height="55" /></a>
+    <a href="https://trendshift.io/repositories/140939?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-140939" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/140939/daily?language=JavaScript" alt="maxiang0422%2FEdgechat | Trendshift" width="250" height="55" /></a>
   </p>
 </div>
 
@@ -31,9 +28,9 @@
 
 **EdgeChat は Cloudflare 上で動作するオープンソースのチームチャットシステムです。** チーム、プロジェクト、または小さなコミュニティのために独立したチャットスペースを構築できます。議論はグループに、個人的な話はダイレクトメッセージに、音声やファイルも手軽に共有できます。
 
-常時稼働するサーバーを別途保守する必要はありません。アプリケーションとデータリソースは自分の Cloudflare アカウントにデプロイされ、GitHub Actions によって自動的にデプロイ・更新されます。メンバーがすでに Telegram を使っている場合は、両方のグループを接続し、それぞれ慣れたチャット入口を使い続けることもできます。
+常時稼働するサーバーを別途保守する必要はありません。アプリケーションとデータリソースは自分の Cloudflare アカウントにデプロイされ、GitHub Actions によって自動的にデプロイされます。メンバーがすでに Telegram を使っている場合は、両方のグループを接続し、それぞれ慣れたチャット入口を使い続けることもできます。
 
-[インターフェースプレビュー](#インターフェースプレビュー) · [オンラインデモ](#オンラインデモ) · [Telegram ブリッジ](#telegram-双方向ブリッジ) · [機能](#機能) · [プライバシーと暗号化](#プライバシーと暗号化) · [デプロイ](#デプロイ) · [ローカル開発](#ローカル開発)
+[インターフェースプレビュー](#インターフェースプレビュー) · [Telegram ブリッジ](#telegram-双方向ブリッジ) · [機能](#機能) · [プライバシーと暗号化](#プライバシーと暗号化) · [デプロイ](#デプロイ) · [ローカル開発](#ローカル開発)
 
 ## ダイレクトメッセージの音声通話
 
@@ -56,9 +53,7 @@ TURN には Worker / Repository Secrets の `EDGECHAT_TURN_KEY_ID` と `EDGECHAT
 
 ## オンラインデモ
 
-**[EdgeChat オンラインデモを開く →](https://edgechat-demo.wcjxxgaq.workers.dev)**
-
-まず画面を確認してから、デプロイするか決めてください。
+ローカルで `npm run dev:demo` を実行するとデモサイトを体験できます。まず画面を確認してから、デプロイするか決めてください。
 
 デモサイトは正式プロジェクトの Vue ページ、ルーティング、状態管理、リアルタイムメッセージ処理を再利用しています。ただし API、WebSocket、ファイルアップロード、Telegram からの転送はすべてブラウザー内のメモリ上でシミュレートされており、実際のバックエンドに接続するマルチユーザーチャットではありません。
 
@@ -116,7 +111,6 @@ Telegram グループがすでにあり、同時に独立した Web チャット
 
 - ダッシュボード、ユーザー管理、登録招待、サイト設定。
 - 永久 BAN と、日・時間・分単位の一時 BAN に対応。一時 BAN は期限切れ後に自動復旧し、追加の定期タスクは不要です。
-- ブラウザー上でソースコードリポジトリと直接比較し、現在のデプロイに更新があるか確認。
 
 ### 🔌 接続と拡張
 
@@ -189,7 +183,7 @@ GitHub Actions はサーバーサイド暗号化の Worker Secrets を管理し�
 
 メッセージの既定保持期間は **30 日間**です。期限を過ぎると毎日の定期処理で順次自動削除されます。`MESSAGE_RETENTION_DAYS` で変更でき、明示的な既存設定はアップグレード後も維持されます。削除済みメッセージは復元できません。
 
-デプロイとその後の更新には、リポジトリに組み込まれた GitHub Actions ワークフローの利用を推奨します。`Sync Upstream` は毎日 2 回確認し、コミット末尾の `EdgeChat-Update: stable` / `security` が付いた上流リリースをマージして明示的にデプロイを起動します。初回設定とトークン権限は[更新ガイド](https://echat.azora.top/en/guide/updating-fork)、`MESSAGE_RETENTION_DAYS` は[デプロイガイド](https://echat.azora.top/en/guide/actions-deploy)を参照してください。
+デプロイとその後の更新には、リポジトリに組み込まれた GitHub Actions ワークフローの利用を推奨します。`MESSAGE_RETENTION_DAYS` は[メッセージ保持期間の説明](docs/message-retention.md#english)を参照してください。
 
 Fork 後、自分のリポジトリの **Actions** を開き、GitHub の案内に従ってワークフローを有効にしてください。一覧の上部にある **`00 Deploy Worker`** を選択し、**`Run workflow`** をクリックします。`00` は名前順で上位に表示するための接頭辞として Fork に引き継がれ、元リポジトリのピン留め設定には依存しません。サイトのデプロイに他のワークフローの実行は不要です。
 
@@ -197,11 +191,7 @@ Fork 後、自分のリポジトリの **Actions** を開き、GitHub の案内�
 
 Workers のネイティブレート制限は既定で有効です。Cloudflare Turnstile のログイン認証は既定で無効で、管理画面の「連携 → ログイン認証」で有効化できます。Secret、手動デプロイの binding と旧クライアントの互換性は[設定ガイド](docs/login-verification.md)を参照してください。
 
-**[クイックスタート](https://echat.azora.top/guide/getting-started.html) · [GitHub Actions デプロイチュートリアル](https://echat.azora.top/guide/actions-deploy.html)**
-
 ### 手動デプロイと Docker
-
-ローカル手動デプロイのリソース準備、設定方法、注意事項は [デプロイドキュメント](https://echat.azora.top/guide/getting-started.html) を参照してください。
 
 Docker の説明は [DOCKER.md](DOCKER.md) を参照してください。
 
@@ -212,9 +202,9 @@ Docker の説明は [DOCKER.md](DOCKER.md) を参照してください。
 
 <br />
 
-`capacitor/` クライアントは APK に Vue Web UI を内蔵し、少量の Kotlin コードでシステムのファイル選択、通知、マイク権限、通知からの会話移動、外部リンクに接続します。パッケージ名は `com.aozorae.edgechat.web` で、初回ログイン時に自分の EdgeChat HTTPS サービスアドレスを入力します。特定のデプロイには紐付きません。
+`capacitor/` クライアントは APK に Vue Web UI を内蔵し、少量の Kotlin コードでシステムのファイル選択、通知、マイク権限、通知からの会話移動、外部リンクに接続します。パッケージ名は `com.edgechat.web` で、初回ログイン時に自分の EdgeChat HTTPS サービスアドレスを入力します。特定のデプロイには紐付きません。
 
-- インストールパッケージ：[GitHub Releases](https://github.com/aozorae/Edgechat/releases) から `edgechat-*.apk` をダウンロードし、`SHA256SUMS.txt` を確認。
+- インストールパッケージ：[GitHub Releases](https://github.com/maxiang0422/Edgechat/releases) から `edgechat-*.apk` をダウンロードし、`SHA256SUMS.txt` を確認。
 - 初回利用：自分の EdgeChat HTTPS サービスアドレス、アカウント、パスワードを入力。
 - ローカルビルド：JDK 21 と Android SDK 36 を準備し、`npm run build:capacitor` を実行。
 - Debug APK：`capacitor/android/app/build/outputs/apk/debug/app-debug.apk`。
@@ -226,7 +216,7 @@ Docker の説明は [DOCKER.md](DOCKER.md) を参照してください。
 
 旧 Jetpack Compose クライアントの開発は終了しました。サーバーは引き続き `/api/v1` を提供します。
 
-詳細は [Android クライアントドキュメント](https://echat.azora.top/guide/android.html) を参照してください。
+詳細は [capacitor/README.md](capacitor/README.md) を参照してください。
 
 </details>
 
@@ -234,7 +224,7 @@ Docker の説明は [DOCKER.md](DOCKER.md) を参照してください。
 
 ```bash
 # ソースコードを取得
-git clone https://github.com/aozorae/Edgechat.git
+git clone https://github.com/maxiang0422/Edgechat.git
 cd Edgechat
 
 # 依存関係をインストール
@@ -274,8 +264,6 @@ npm run deploy:demo
 
 非対話環境でデプロイする場合は、あらかじめ `CLOUDFLARE_API_TOKEN` を設定してください。
 
-管理画面の更新チェックは、ビルド時に現在の GitHub リポジトリ、ブランチ、コミットを自動記録します。正確な結果を得るには、手動デプロイを、すでにプッシュされたクリーンなコミットに基づく Git リポジトリ内で実行してください。ソースコードリポジトリは公開状態である必要があり、ブラウザーが GitHub Compare API を直接呼び出せます。この処理で定期タスクが作成されることはありません。
-
 PowerShell の例：
 
 ```powershell
@@ -313,23 +301,21 @@ Edgechat/
 
 ## 交流と貢献
 
-問題がある場合、機能について議論したい場合、または独自の使い方を共有したい場合は、[Issue](https://github.com/aozorae/Edgechat/issues) を提出してください。[Telegram コミュニティ](https://t.me/EdgeChatlounge) への参加も歓迎します。
+問題がある場合、機能について議論したい場合、または独自の使い方を共有したい場合は、[Issue](https://github.com/maxiang0422/Edgechat/issues) を提出してください。
 
 コード、ドキュメント、翻訳、フィードバックはすべてプロジェクトの改善に役立ちます。Pull Request を歓迎します。
 
 EdgeChat を支援してくださったすべての貢献者に感謝します：
 
-[![貢献者](https://contrib.rocks/image?repo=aozorae/Edgechat)](https://github.com/aozorae/Edgechat/graphs/contributors)
-
-PWA 対応の [PR #31](https://github.com/aozorae/Edgechat/pull/31) を提出してくださった [@fix221](https://github.com/fix221) に感謝します。
+[![貢献者](https://contrib.rocks/image?repo=maxiang0422/Edgechat)](https://github.com/maxiang0422/Edgechat/graphs/contributors)
 
 ## Star History
 
-<a href="https://www.star-history.com/?type=date&repos=aozorae%2FEdgechat">
+<a href="https://www.star-history.com/?type=date&repos=maxiang0422%2FEdgechat">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&theme=dark&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&theme=dark&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
  </picture>
 </a>
 

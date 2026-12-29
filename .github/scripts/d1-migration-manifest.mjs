@@ -42,11 +42,10 @@ export const D1_MIGRATIONS = [
   {
     id: "2026-07-28-general-channel",
     file: "worker/migrations/2026-07-28-general-channel.sql",
-    artifacts: [
-      "trigger:add_new_user_to_general",
-      "trigger:prevent_general_member_removal",
-      "trigger:protect_general_channel",
-    ],
+    // general 系统群机制已于 2026-12-29 移除：新库 schema 不再种子化 general，
+    // 也不再创建这三个触发器。清单不再把它们列为本迁移的产物，否则新库规划会
+    // 重新执行本迁移并把 general 群与触发器种回来；旧库由修复清单清理触发器。
+    artifacts: [],
     rerunnable: true,
   },
   {
@@ -172,7 +171,8 @@ export const D1_MIGRATIONS = [
 		id: "2026-09-12-r2-reference-invariants",
 		file: "worker/migrations/2026-09-12-r2-reference-invariants.sql",
 		artifacts: [
-			"trigger:prevent_general_member_removal",
+			// prevent_general_member_removal 已于 2026-12-29 随 general 系统群机制移除，
+			// 不再列为本迁移的产物，否则新库规划会重新执行本迁移并把它重建回来。
 			"trigger:prevent_pending_message_attachment_insert",
 			"trigger:prevent_pending_message_attachment_update",
 			"trigger:prevent_pending_user_avatar_insert",
@@ -250,6 +250,48 @@ export const D1_MIGRATIONS = [
     id: "2026-10-31-telegram-direct-messages",
     file: "worker/migrations/2026-10-31-telegram-direct-messages.sql",
     artifacts: ["table:telegram_dm_prompts", "trigger:clear_telegram_prompt_after_rebind"],
+  },
+  {
+    id: "2026-12-29-friend-requests",
+    file: "worker/migrations/2026-12-29-friend-requests.sql",
+    artifacts: [
+      "table:friend_requests",
+      "index:idx_friend_requests_requester",
+      "index:idx_friend_requests_target",
+    ],
+  },
+  {
+    id: "2026-12-29-login-background",
+    file: "worker/migrations/2026-12-29-login-background.sql",
+    artifacts: ["trigger:prevent_pending_site_icon_insert", "trigger:prevent_pending_site_icon_update"],
+  },
+  {
+    id: "2026-12-29-remove-general-channel",
+    file: "worker/migrations/2026-12-29-remove-general-channel.sql",
+    // 本迁移删除 general 频道及全部关联数据。仍带 general 触发器的旧库上，
+    // 三个触发器产物齐全，规划器会把本迁移判定为基线而跳过，实际清理走修复清单
+    // 的 2026-12-29-remove-general-triggers（两份文件里的删除语句一致）；
+    // 触发器已被清掉、但 general 频道还在的库走本迁移执行删除；新库无匹配行，
+    // 是空操作，只登记基线。
+    artifacts: [
+      "trigger:add_new_user_to_general",
+      "trigger:prevent_general_member_removal",
+      "trigger:protect_general_channel",
+    ],
+  },
+  {
+    id: "2026-12-29-user-notification-channels",
+    file: "worker/migrations/2026-12-29-user-notification-channels.sql",
+    artifacts: [
+      "table:user_notification_channels",
+      "column:user_notification_channels.user_id",
+      "column:user_notification_channels.channel",
+      "column:user_notification_channels.status",
+      "column:user_notification_channels.config",
+      "column:user_notification_channels.last_notified_at",
+      "column:user_notification_channels.created_at",
+      "column:user_notification_channels.updated_at",
+    ],
   },
 ];
 

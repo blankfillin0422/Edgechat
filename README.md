@@ -6,10 +6,10 @@
   <p>实时群聊与私信 · Telegram 双向桥接 · 语音与文件 · 消息与附件加密存储</p>
 
   <p>
-    <img src="https://img.shields.io/github/license/aozorae/Edgechat?style=flat-square&color=blue" alt="license" />
-    <img src="https://img.shields.io/github/stars/aozorae/Edgechat?style=flat-square&color=orange" alt="stars" />
-    <img src="https://img.shields.io/github/forks/aozorae/Edgechat?style=flat-square" alt="forks" />
-    <img src="https://img.shields.io/github/last-commit/aozorae/Edgechat?style=flat-square" alt="last commit" />
+    <img src="https://img.shields.io/github/license/maxiang0422/Edgechat?style=flat-square&color=blue" alt="license" />
+    <img src="https://img.shields.io/github/stars/maxiang0422/Edgechat?style=flat-square&color=orange" alt="stars" />
+    <img src="https://img.shields.io/github/forks/maxiang0422/Edgechat?style=flat-square" alt="forks" />
+    <img src="https://img.shields.io/github/last-commit/maxiang0422/Edgechat?style=flat-square" alt="last commit" />
     <img src="https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white" alt="Cloudflare Workers" />
   </p>
 
@@ -17,13 +17,10 @@
     <a href="README.md"><b>中文</b></a> ·
     <a href="README.en.md">English</a> ·
     <a href="README.ja.md">日本語</a> ·
-    <a href="https://edgechat-demo.wcjxxgaq.workers.dev">在线演示</a> ·
-    <a href="https://echat.azora.top/">项目文档</a> ·
-    <a href="https://t.me/EdgeChatlounge">Telegram 社区</a>
   </p>
 
   <p>
-    <a href="https://trendshift.io/repositories/140939?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-140939" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/140939/daily?language=JavaScript" alt="aozorae%2FEdgechat | Trendshift" width="250" height="55" /></a>
+    <a href="https://trendshift.io/repositories/140939?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-140939" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/140939/daily?language=JavaScript" alt="maxiang0422%2FEdgechat | Trendshift" width="250" height="55" /></a>
   </p>
 </div>
 
@@ -31,9 +28,9 @@
 
 **EdgeChat 是一个运行在 Cloudflare 上的开源团队聊天系统。** 你可以用它为团队、项目或小圈子搭建一个独立的聊天空间：讨论放进群组，私事留给私信，语音和文件也能随手分享。
 
-它不需要你另外维护一台常驻服务器。应用与数据资源部署在你自己的 Cloudflare 账号下，通过 GitHub Actions 自动部署和更新。如果成员已经在使用 Telegram，也可以把两侧群组连接起来，继续使用各自习惯的聊天入口。
+它不需要你另外维护一台常驻服务器。应用与数据资源部署在你自己的 Cloudflare 账号下，通过 GitHub Actions 自动部署。如果成员已经在使用 Telegram，也可以把两侧群组连接起来，继续使用各自习惯的聊天入口。
 
-[界面预览](#界面预览) · [在线演示](#在线演示) · [Telegram 桥接](#telegram-双向桥接) · [功能特性](#功能特性) · [隐私与加密](#隐私与加密) · [部署](#部署) · [本地开发](#本地开发)
+[界面预览](#界面预览) · [Telegram 桥接](#telegram-双向桥接) · [功能特性](#功能特性) · [隐私与加密](#隐私与加密) · [部署](#部署) · [本地开发](#本地开发)
 
 ## 界面预览
 
@@ -50,9 +47,7 @@
 
 ## 在线演示
 
-**[打开 EdgeChat 在线演示 →](https://edgechat-demo.wcjxxgaq.workers.dev)**
-
-先看看界面，再决定是否部署。
+本地运行 `npm run dev:demo` 即可体验演示站，先看看界面，再决定是否部署。
 
 演示站复用正式项目的 Vue 页面、路由、状态管理和实时消息逻辑，但 API、WebSocket、文件上传与 Telegram 回流均在浏览器内存中模拟，不是连接真实后端的多人聊天室。
 
@@ -92,7 +87,7 @@
   <tr>
     <td width="50%" valign="top">
       <b>☁️ 零服务器运维</b><br />
-      全部运行在你自己的 Cloudflare 账号里。GitHub Actions 自动部署，并可每日检查上游稳定版与安全更新、自动合并发布。
+      全部运行在你自己的 Cloudflare 账号里，通过 GitHub Actions 自动部署。
     </td>
     <td width="50%" valign="top">
       <b>🛡️ 邀请制与精细管控</b><br />
@@ -198,7 +193,7 @@ GitHub Actions 会管理服务端加密 Worker Secrets。首次部署时，如�
 
 消息默认保留 **30 天**，超过保留期后由每日定时任务分批自动删除；`MESSAGE_RETENTION_DAYS` 可自定义，已有显式配置不会因升级改变，已删除消息无法恢复。
 
-推荐使用仓库内置的 GitHub Actions 工作流进行部署和后续更新。`Sync Upstream` 每天检查两次，仅自动合并带 `EdgeChat-Update: stable` / `security` 尾行标记的上游发布并显式触发部署；首次启用、同步令牌及 `MESSAGE_RETENTION_DAYS` 配置见[自动更新说明](docs/auto-update.md)。
+推荐使用仓库内置的 GitHub Actions 工作流进行部署和后续更新。消息保留期 `MESSAGE_RETENTION_DAYS` 配置见[消息保留期说明](docs/message-retention.md)。
 
 Fork 后首次进入自己的仓库 `Actions` 页面，先按 GitHub 提示启用工作流，再选择列表靠前的 **`00 Deploy Worker`** 并点击 **`Run workflow`**。`00` 前缀随 Fork 继承，用于默认名称排序，不依赖主仓的置顶设置；部署网站无需运行其他工作流。
 
@@ -206,11 +201,7 @@ Fork 后首次进入自己的仓库 `Actions` 页面，先按 GitHub 提示启�
 
 登录默认启用 Workers 原生限流；可选的 Cloudflare Turnstile 登录验证默认关闭，在后台「集成 → 登录验证」开启。配置 Secret、手动部署 binding 和旧客户端兼容边界见[登录验证与限流](docs/login-verification.md)。
 
-**[快速开始](https://echat.azora.top/guide/getting-started.html) · [GitHub Actions 部署教程](https://echat.azora.top/guide/actions-deploy.html)**
-
 ### 手动部署与 Docker
-
-本地手动部署的资源准备、配置方法和注意事项见 [部署文档](https://echat.azora.top/guide/getting-started.html)。
 
 Docker 相关说明见 [DOCKER.md](DOCKER.md)。
 
@@ -221,9 +212,9 @@ Docker 相关说明见 [DOCKER.md](DOCKER.md)。
 
 <br />
 
-`capacitor/` 客户端的 APK 内置 Vue Web UI，并通过少量 Kotlin 对接系统文件选择、通知、麦克风权限、通知会话跳转和外部链接。包名为 `com.aozorae.edgechat.web`，首次登录时填写自己的 EdgeChat HTTPS 服务地址，不绑定固定部署。
+`capacitor/` 客户端的 APK 内置 Vue Web UI，并通过少量 Kotlin 对接系统文件选择、通知、麦克风权限、通知会话跳转和外部链接。包名为 `com.edgechat.web`，首次登录时填写自己的 EdgeChat HTTPS 服务地址，不绑定固定部署。
 
-- 安装包：从 [GitHub Releases](https://github.com/aozorae/Edgechat/releases) 下载 `edgechat-*.apk`，并核对 `SHA256SUMS.txt`。
+- 安装包：从 [GitHub Releases](https://github.com/maxiang0422/Edgechat/releases) 下载 `edgechat-*.apk`，并核对 `SHA256SUMS.txt`。
 - 首次使用：填写自己的 EdgeChat HTTPS 服务地址、账号和密码。
 - 本地构建：准备 JDK 21 与 Android SDK 36 后，运行 `npm run build:capacitor`。
 - Debug APK：`capacitor/android/app/build/outputs/apk/debug/app-debug.apk`。
@@ -235,7 +226,7 @@ Docker 相关说明见 [DOCKER.md](DOCKER.md)。
 
 旧版 Jetpack Compose 客户端已退役。服务端继续提供 `/api/v1`。
 
-完整说明见 [Android 客户端文档](https://echat.azora.top/guide/android.html)。
+完整说明见 [capacitor/README.md](capacitor/README.md)。
 
 </details>
 
@@ -243,7 +234,7 @@ Docker 相关说明见 [DOCKER.md](DOCKER.md)。
 
 ```bash
 # 获取源码
-git clone https://github.com/aozorae/Edgechat.git
+git clone https://github.com/maxiang0422/Edgechat.git
 cd Edgechat
 
 # 安装依赖
@@ -283,8 +274,6 @@ npm run deploy:demo
 
 在非交互环境下部署时，需要提前设置 `CLOUDFLARE_API_TOKEN`。
 
-后台更新检查会在构建时自动记录当前 GitHub 仓库、分支和提交。为了获得准确结果，手动部署应在 Git 仓库内基于已经推送的干净提交构建；源码仓库需要保持公开，浏览器才能直接调用 GitHub Compare API，整个过程不会创建定时任务。
-
 PowerShell 示例：
 
 ```powershell
@@ -322,23 +311,21 @@ Edgechat/
 
 ## 交流与贡献
 
-遇到问题、想讨论功能，或者有自己的使用方式，欢迎提交 [Issue](https://github.com/aozorae/Edgechat/issues)，也欢迎加入 [Telegram 社区](https://t.me/EdgeChatlounge)。
+遇到问题、想讨论功能，或者有自己的使用方式，欢迎提交 [Issue](https://github.com/maxiang0422/Edgechat/issues)。
 
 代码、文档、翻译与问题反馈都可以帮助项目继续完善。欢迎提交 Pull Request。
 
 感谢所有为 EdgeChat 提供帮助的贡献者：
 
-[![贡献者](https://contrib.rocks/image?repo=aozorae/Edgechat)](https://github.com/aozorae/Edgechat/graphs/contributors)
-
-特别感谢 [@fix221](https://github.com/fix221) 提交 [PWA 支持 PR #31](https://github.com/aozorae/Edgechat/pull/31)。
+[![贡献者](https://contrib.rocks/image?repo=maxiang0422/Edgechat)](https://github.com/maxiang0422/Edgechat/graphs/contributors)
 
 ## Star History
 
-<a href="https://www.star-history.com/?type=date&repos=aozorae%2FEdgechat">
+<a href="https://www.star-history.com/?type=date&repos=maxiang0422%2FEdgechat">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&theme=dark&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&theme=dark&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
  </picture>
 </a>
 

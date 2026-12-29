@@ -135,64 +135,6 @@ CREATE TABLE IF NOT EXISTS channel_members (
   FOREIGN KEY (invited_by) REFERENCES users(id)
 );
 
-INSERT OR IGNORE INTO channels (name, description, kind, created_by)
-VALUES ('general', '', 'public', NULL);
-
--- schema 可能会重复执行，幂等回填可顺手修复历史账号缺失的 general 成员关系。
-INSERT OR IGNORE INTO channel_members (channel_id, user_id, role, invited_by)
-SELECT c.id, u.id, 'member', NULL
-FROM channels c
-CROSS JOIN users u
-WHERE c.name = 'general'
-  AND c.kind = 'public'
-  AND c.deleted_at IS NULL
-  AND u.deleted_at IS NULL;
-
--- 从数据库入口覆盖所有未来的建号路径，防止新入口忘记同步系统群成员关系。
-CREATE TRIGGER IF NOT EXISTS add_new_user_to_general
-AFTER INSERT ON users
-WHEN NEW.deleted_at IS NULL
-BEGIN
-  INSERT OR IGNORE INTO channel_members (channel_id, user_id, role, invited_by)
-  SELECT id, NEW.id, 'member', NULL
-  FROM channels
-  WHERE name = 'general'
-    AND kind = 'public'
-    AND deleted_at IS NULL;
-END;
-
--- general 必须永久保留全部成员，数据库层兜底阻止任何遗漏的删除路径破坏不变量。
-CREATE TRIGGER IF NOT EXISTS prevent_general_member_removal
-BEFORE DELETE ON channel_members
-WHEN EXISTS (
-  SELECT 1
-  FROM channels
-	  WHERE id = OLD.channel_id
-	    AND name = 'general'
-)
-  AND EXISTS (
-    SELECT 1
-    FROM users
-    WHERE id = OLD.user_id
-      AND deleted_at IS NULL
-  )
-BEGIN
-  SELECT RAISE(ABORT, 'GENERAL_MEMBERSHIP_REQUIRED');
-END;
-
--- 名称、公开属性和存活状态共同标识系统群，禁止绕过 API 改名、转私有或软删除。
-CREATE TRIGGER IF NOT EXISTS protect_general_channel
-BEFORE UPDATE OF name, kind, deleted_at ON channels
-WHEN OLD.name = 'general'
-  AND (
-    NEW.name != 'general'
-    OR NEW.kind != 'public'
-    OR NEW.deleted_at IS NOT NULL
-  )
-BEGIN
-  SELECT RAISE(ABORT, 'GENERAL_CHANNEL_REQUIRED');
-END;
-
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   channel_id INTEGER NOT NULL,
@@ -240,6 +182,21 @@ CREATE TABLE IF NOT EXISTS user_blocks (
   CHECK (blocker_id != blocked_id),
   FOREIGN KEY (blocker_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (blocked_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- 好友关系由 status = 'accepted' 的行表示，双向查询 requester/target 任一方向。
+-- 拒绝后可重发：重发时把旧行 status 改回 pending 并更新 updated_at。
+CREATE TABLE IF NOT EXISTS friend_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  requester_id INTEGER NOT NULL,
+  target_id INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected')),
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (requester_id, target_id),
+  CHECK (requester_id != target_id),
+  FOREIGN KEY (requester_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (target_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS channel_pins (
@@ -554,7 +511,7 @@ END;
 
 CREATE TRIGGER IF NOT EXISTS prevent_pending_site_icon_insert
 BEFORE INSERT ON site_settings
-WHEN NEW.setting_key = 'site_icon_url'
+WHEN NEW.setting_key IN ('site_icon_url', 'site_login_bg_url')
   AND NEW.setting_value GLOB 'r2:*'
   AND NOT EXISTS (
     SELECT 1
@@ -571,7 +528,7 @@ END;
 
 CREATE TRIGGER IF NOT EXISTS prevent_pending_site_icon_update
 BEFORE UPDATE OF setting_value ON site_settings
-WHEN NEW.setting_key = 'site_icon_url'
+WHEN NEW.setting_key IN ('site_icon_url', 'site_login_bg_url')
   AND NEW.setting_value GLOB 'r2:*'
   AND NOT EXISTS (
     SELECT 1
@@ -665,6 +622,22 @@ CREATE TABLE IF NOT EXISTS telegram_notification_gate (
 );
 INSERT OR IGNORE INTO telegram_notification_gate (id) VALUES (1);
 
+-- 个人推送通知（Bark / NotifyMe / ntfy / Webhook）：每人每通道一份配置。
+-- 开关沿用 Telegram 的约定：1 = 开启，0 = 关闭。
+-- 凭证（Bark key、NotifyMe uuid、ntfy token、Webhook secret）与加密密钥明文存在
+-- config JSON 里，读接口脱敏；与 telegram_chat_id 明文存 D1 的做法一致。
+-- last_notified_at 是每收件人每通道 1 分钟节流的原子 claim 位。
+CREATE TABLE IF NOT EXISTS user_notification_channels (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL CHECK (channel IN ('bark', 'notifyme', 'ntfy', 'webhook')),
+  status INTEGER NOT NULL DEFAULT 1 CHECK (status IN (0, 1)),
+  config TEXT NOT NULL DEFAULT '{}',
+  last_notified_at TEXT NOT NULL DEFAULT '1970-01-01 00:00:00',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, channel)
+);
+
 INSERT OR IGNORE INTO site_settings (setting_key, setting_value)
 VALUES ('site_name', 'Edgechat');
 
@@ -704,6 +677,12 @@ CREATE INDEX IF NOT EXISTS idx_users_username
 
 CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked
   ON user_blocks(blocked_id, blocker_id);
+
+CREATE INDEX IF NOT EXISTS idx_friend_requests_requester
+  ON friend_requests(requester_id, status, updated_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_friend_requests_target
+  ON friend_requests(target_id, status, updated_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_registration_invites_active
   ON registration_invites(created_at DESC, deleted_at, consumed_at);

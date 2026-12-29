@@ -1,19 +1,27 @@
 <script setup>
 import { ref, toRef, watch } from 'vue';
+import api from '../../api.js';
 import { useOverlayLifecycle } from '../../composables/useOverlayLifecycle.js';
 import { t } from '../../i18n.js';
 import UiAvatar from '../ui/Avatar.vue';
 
 const props = defineProps({
   show: { type: Boolean, default: false },
-  users: { type: Array, default: () => [] },
+  friends: { type: Array, default: () => [] },
   openingDmUserId: { type: Number, default: null },
-  error: { type: String, default: '' }
+  sendingRequestUserId: { type: Number, default: null },
+  error: { type: String, default: '' },
+  sendFriendRequest: { type: Function, default: null }
 });
 
 const emit = defineEmits(['close', 'create-group', 'open-dm']);
 const step = ref('choose');
 const firstActionEl = ref(null);
+const query = ref('');
+const searchState = ref('idle');
+const searchResults = ref([]);
+const searchError = ref('');
+const sentRequests = ref(new Set());
 
 useOverlayLifecycle({
   open: toRef(props, 'show'),
@@ -25,8 +33,46 @@ watch(
   () => props.show,
   () => {
     step.value = 'choose';
+    query.value = '';
+    searchState.value = 'idle';
+    searchResults.value = [];
+    searchError.value = '';
+    sentRequests.value = new Set();
   }
 );
+
+function isFriend(user) {
+  return props.friends.some((friend) => Number(friend.id) === Number(user.id));
+}
+
+async function runSearch() {
+  const keyword = query.value.trim();
+  if (!keyword) return;
+  searchState.value = 'loading';
+  searchError.value = '';
+  try {
+    const payload = await api.searchUsers(keyword);
+    searchResults.value = payload.users;
+    searchState.value = 'done';
+  } catch (cause) {
+    const message = cause.message || '';
+    if (cause.status === 404 || message.includes('不存在') || message.includes('does not exist')) {
+      searchResults.value = [];
+      searchState.value = 'notFound';
+    } else {
+      searchError.value = message;
+      searchState.value = 'idle';
+    }
+  }
+}
+
+async function requestFriendship(user) {
+  if (!props.sendFriendRequest) return;
+  const result = await props.sendFriendRequest(user);
+  if (result.ok) {
+    sentRequests.value = new Set([...sentRequests.value, Number(user.id)]);
+  }
+}
 </script>
 
 <template>
@@ -102,29 +148,50 @@ watch(
             {{ t('common.back') }}
           </button>
 
+          <form class="add-conversation-dialog__search" @submit.prevent="runSearch">
+            <input v-model="query" type="search" :placeholder="t('conversation.searchUsers')" autocomplete="off" />
+            <button type="submit" :disabled="searchState === 'loading'">{{ t('contacts.searchButton') }}</button>
+          </form>
+
           <p v-if="error" class="add-conversation-dialog__error" role="alert">{{ error }}</p>
-          <p v-if="!users.length" class="add-conversation-dialog__empty">
-            {{ t('conversation.allUsersHaveDm') }}
+          <p v-if="searchError" class="add-conversation-dialog__error" role="alert">{{ searchError }}</p>
+          <p v-if="searchState === 'notFound'" class="add-conversation-dialog__empty">
+            {{ t('conversation.userNotFound') }}
           </p>
 
-          <div v-else class="add-conversation-dialog__list">
-            <button
-              v-for="user in users"
+          <div v-if="searchState === 'done' && searchResults.length" class="add-conversation-dialog__list">
+            <div
+              v-for="user in searchResults"
               :key="user.id"
-              type="button"
               class="add-conversation-person"
-              :disabled="openingDmUserId !== null"
-              @click="emit('open-dm', user)"
             >
               <UiAvatar :src="user.avatarUrl" :fallback="user.displayName?.[0] || '?'" size="sm" />
               <span class="add-conversation-person__identity">
                 <strong>{{ user.displayName }}</strong>
                 <small>@{{ user.username }}</small>
               </span>
-              <span class="add-conversation-person__status" aria-live="polite">
+              <button
+                v-if="isFriend(user)"
+                type="button"
+                class="add-conversation-person__status"
+                :disabled="openingDmUserId !== null"
+                @click="emit('open-dm', user)"
+              >
                 {{ openingDmUserId === Number(user.id) ? t('common.opening') : t('conversation.start') }}
+              </button>
+              <span v-else-if="sentRequests.has(Number(user.id))" class="add-conversation-person__status">
+                {{ t('conversation.requestSent') }}
               </span>
-            </button>
+              <button
+                v-else
+                type="button"
+                class="add-conversation-person__status"
+                :disabled="sendingRequestUserId !== null"
+                @click="requestFriendship(user)"
+              >
+                {{ sendingRequestUserId === Number(user.id) ? t('common.opening') : t('conversation.sendFriendRequest') }}
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -283,6 +350,44 @@ watch(
   background: #f0f2f5;
 }
 
+.add-conversation-dialog__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.add-conversation-dialog__search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #e8ecf0;
+  border-radius: 10px;
+  font: inherit;
+}
+
+.add-conversation-dialog__search input:focus {
+  border-color: var(--site-brand, #008069);
+  outline: none;
+}
+
+.add-conversation-dialog__search button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--site-brand, #008069);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.add-conversation-dialog__search button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .add-conversation-dialog__list {
   display: grid;
   gap: 8px;
@@ -318,9 +423,18 @@ watch(
 }
 
 .add-conversation-person__status {
+  border: 0;
+  background: transparent;
   color: var(--site-brand, #008069);
+  font: inherit;
   font-size: 12px;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.add-conversation-person__status:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .add-conversation-dialog__empty,

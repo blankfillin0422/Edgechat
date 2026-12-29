@@ -11,7 +11,9 @@ function fixture(t) {
 	const database = new SQL.Database();
 	database.exec(readFileSync(new URL("../worker/schema.sql", import.meta.url), "utf8"));
 	database.run("INSERT INTO users (id, username, display_name, password_hash, password_salt) VALUES (1, 'alice', 'Alice', 'hash', 'salt')");
-	const roomId = Number(database.exec("SELECT id FROM channels WHERE name = 'general'")[0].values[0][0]);
+	// schema 不再种子化 general：测试需要一个房间时显式建一个普通公开群。
+	database.run("INSERT INTO channels (name, description, kind, created_by) VALUES ('general', '', 'public', NULL)");
+	const roomId = Number(database.exec("SELECT last_insert_rowid()")[0].values[0][0]);
 	const room = new ChannelRoom({ getWebSockets: () => [] }, {
 		DB: createD1Adapter(database),
 		EDGECHAT_ENCRYPTION_KEYRING: JSON.stringify({ activeKeyId: "test", keys: { test: Buffer.alloc(32, 1).toString("base64") } }),

@@ -32,6 +32,8 @@ function encodedKey(seed = 1) {
 function createEnvironment() {
   const database = new SQL.Database();
   database.exec(readFileSync(new URL('../worker/schema.sql', import.meta.url), 'utf8'));
+  // schema 不再种子化 general：测试需要一个公开群时显式建一个普通群。
+  database.run("INSERT INTO channels (name, description, kind, created_by) VALUES ('general', '', 'public', NULL)");
   const files = new Map();
   return {
     database,

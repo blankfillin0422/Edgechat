@@ -44,6 +44,9 @@ const state = reactive({
   site: {
     siteName: 'Edgechat',
     siteIconUrl: '',
+    loginBgUrl: '',
+    newsUrl: '',
+    mailUrl: '',
     colorTheme: 'default'
   }
 });
@@ -170,6 +173,9 @@ function setSite(site) {
   state.site = {
     siteName: String(site?.siteName || 'Edgechat').trim() || 'Edgechat',
     siteIconUrl: String(site?.siteIconUrl || '').trim(),
+    loginBgUrl: String(site?.loginBgUrl || '').trim(),
+    newsUrl: String(site?.newsUrl || '').trim(),
+    mailUrl: String(site?.mailUrl || '').trim(),
     colorTheme: normalizeSiteColorTheme(site?.colorTheme)
   };
   applySiteColorTheme(state.site.colorTheme);

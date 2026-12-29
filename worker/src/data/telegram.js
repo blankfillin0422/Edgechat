@@ -32,7 +32,7 @@ export async function listTelegramBridgeAdminState(env, actor = { isSuperAdmin: 
 			`SELECT id, name, kind
 			 FROM channels
 			 WHERE kind IN ('public', 'private') AND deleted_at IS NULL AND ${channelsScope.sql}
-			 ORDER BY CASE WHEN name = 'general' THEN 0 ELSE 1 END, name ASC LIMIT 100`,
+			 ORDER BY name ASC LIMIT 100`,
 		).bind(...channelsScope.params).all(),
 		env.DB.prepare(
 			`SELECT tm.id, tm.channel_id, c.name AS channel_name, c.kind AS channel_kind,

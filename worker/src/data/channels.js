@@ -10,7 +10,6 @@ function mapVisibleChannel(row) {
 		avatarKey: row.avatar_key || "",
 		avatarUrl: row.avatar_key ? publicFileUrl(row.avatar_key) : "",
 		kind: row.kind,
-		isGeneral: Boolean(Number(row.is_general)),
 		ownerDisplayName: row.owner_display_name || "",
 		isMember: Boolean(Number(row.is_member)),
 		myRole: row.my_role || "",
@@ -28,7 +27,6 @@ function mapAdminChannel(row, includeAvatar) {
 		name: row.name,
 		description: row.description,
 		kind: row.kind,
-		isGeneral: Boolean(Number(row.is_general)),
 		createdAt: row.created_at,
 		ownerDisplayName: row.owner_display_name || "未知",
 		memberCount: Number(row.member_count),
@@ -46,7 +44,6 @@ export async function listVisibleChannels(db, userId) {
 		.prepare(
 			`${conversationUnreadCte("group")}
 			 SELECT c.id, c.name, c.description, c.avatar_key, c.kind,
-			        CASE WHEN c.name = 'general' THEN 1 ELSE 0 END AS is_general,
 			        owner.display_name AS owner_display_name,
 			        me.user_id IS NOT NULL AS is_member,
 			        COALESCE(me.role, '') AS my_role,
@@ -61,8 +58,7 @@ export async function listVisibleChannels(db, userId) {
 			 LEFT JOIN unread ON unread.channel_id = c.id
 			 WHERE c.kind IN ('public', 'private') AND c.deleted_at IS NULL
 			   AND (c.kind = 'public' OR me.user_id IS NOT NULL)
-			 ORDER BY CASE WHEN c.name = 'general' THEN 0 ELSE 1 END,
-			          CASE c.kind WHEN 'public' THEN 0 ELSE 1 END, c.name ASC`,
+			 ORDER BY CASE c.kind WHEN 'public' THEN 0 ELSE 1 END, c.name ASC`,
 		)
 		.bind(Number(userId))
 		.all();
@@ -74,14 +70,13 @@ export async function listAdminChannels(db, { includeAvatar = true } = {}) {
 		.prepare(
 				`SELECT
 				   c.id, c.name, c.description, c.avatar_key, c.kind, c.created_at,
-				   CASE WHEN c.name = 'general' THEN 1 ELSE 0 END AS is_general,
 			   owner.display_name AS owner_display_name,
 			   (SELECT COUNT(*) FROM channel_members cm WHERE cm.channel_id = c.id) AS member_count,
 			   (SELECT COUNT(*) FROM messages m WHERE m.channel_id = c.id AND m.deleted_at IS NULL) AS message_count
 			 FROM channels c
 			 LEFT JOIN users owner ON owner.id = c.created_by
 				 WHERE c.deleted_at IS NULL AND c.kind IN ('public', 'private')
-				 ORDER BY CASE WHEN c.name = 'general' THEN 0 ELSE 1 END, c.created_at DESC`,
+				 ORDER BY c.created_at DESC`,
 		)
 		.all();
 	return results.map((row) => mapAdminChannel(row, includeAvatar));

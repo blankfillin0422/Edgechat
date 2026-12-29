@@ -230,15 +230,14 @@ const {
 } = creation;
 const {
   show: showAddConversation,
-  usersWithoutDm,
   openingDmUserId,
+  sendingRequestUserId,
   open: openAddConversation,
   close: closeAddConversation,
   startGroupCreation,
-  openDm
+  openDm,
+  sendFriendRequest
 } = useConversationCreation({
-  users,
-  dms,
   error,
   refreshAndOpen,
   openGroupDialog: openCreateGroup
@@ -394,8 +393,8 @@ async function bootstrap() {
   try {
     await refreshSidebar();
     if (isDemoMode && !activeRoom.value) {
-      const general = conversationItems.value.find((item) => item.isGeneral);
-      if (general) await selectConversation(general);
+      const first = conversationItems.value[0];
+      if (first) await selectConversation(first);
     }
   }
   catch (e) { error.value = e.message; }
@@ -635,15 +634,36 @@ watch(
           <h1 class="brand-title">EdgeChat</h1>
           <div class="sidebar-header-actions">
             <a
-              class="header-action header-action--github"
-              href="https://github.com/aozorae/Edgechat"
+              v-if="store.site.newsUrl"
+              class="header-action header-action--news"
+              :href="store.site.newsUrl"
               target="_blank"
               rel="noopener noreferrer"
-              :title="t('nav.githubRepository')"
-              :aria-label="t('nav.openGithubRepository')"
+              :title="t('nav.news')"
+              :aria-label="t('nav.openNews')"
             >
-              <img src="/github.svg" alt="" width="20" height="20" />
-              <span class="sr-only">{{ t('nav.openGithubRepository') }}</span>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 5h13a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1z" />
+                <path d="M18 9h1a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2" />
+                <line x1="8" y1="9" x2="13" y2="9" />
+                <line x1="8" y1="13" x2="11" y2="13" />
+              </svg>
+              <span class="sr-only">{{ t('nav.openNews') }}</span>
+            </a>
+            <a
+              v-if="store.site.mailUrl"
+              class="header-action header-action--mail"
+              :href="store.site.mailUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              :title="t('nav.mail')"
+              :aria-label="t('nav.openMail')"
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+              </svg>
+              <span class="sr-only">{{ t('nav.openMail') }}</span>
             </a>
             <button
               type="button"
@@ -934,9 +954,11 @@ watch(
     <AddConversationDialog
       v-if="visitedOverlays.has('addConversation')"
       :show="showAddConversation"
-      :users="usersWithoutDm"
+      :friends="users"
       :opening-dm-user-id="openingDmUserId"
+      :sending-request-user-id="sendingRequestUserId"
       :error="error"
+      :send-friend-request="sendFriendRequest"
       @close="closeAddConversation"
       @create-group="startGroupCreation"
       @open-dm="openDm"
@@ -1620,7 +1642,8 @@ watch(
     height: 44px;
   }
 
-  .header-action--github {
+  .header-action--news,
+  .header-action--mail {
     display: none;
   }
 

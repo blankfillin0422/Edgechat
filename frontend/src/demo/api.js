@@ -64,7 +64,7 @@ function bootstrapPayload() {
     dms: demoState.dms.map((dm) => projectDemoDm(dm, demoState.session.userId)),
     users: demoState.users
       .map(projectDemoUser)
-      .filter((user) => Number(user.id) !== Number(demoState.session.userId) && !user.isDisabled)
+      .filter((user) => demoState.friendUserIds.includes(Number(user.id)) && !user.isDisabled)
   };
 }
 
@@ -81,10 +81,23 @@ function markDemoRoomRead(kind, roomId) {
 function contactsPayload() {
   return {
     users: demoState.users
+      .filter((user) => demoState.friendUserIds.includes(Number(user.id)))
       .map(projectDemoUser)
       .filter((user) => !user.isDisabled)
       .map(({ id, username, displayName, avatarUrl }) => ({ id, username, displayName, avatarUrl }))
   };
+}
+
+function projectFriendRequest(request, otherUserId) {
+  const user = findDemoUser(otherUserId);
+  return {
+    ...request,
+    user: user ? { id: user.id, username: user.username, displayName: user.displayName, avatarUrl: user.avatarUrl } : null
+  };
+}
+
+function nextFriendRequestId() {
+  return demoState.friendRequests.reduce((max, request) => Math.max(max, Number(request.id)), 0) + 1;
 }
 
 function telegramPayload() {
@@ -315,6 +328,93 @@ async function handleDemoRequest(path, options = {}) {
   if (method === 'GET' && pathname === '/users') {
     return { users: bootstrapPayload().users };
   }
+  if (method === 'GET' && pathname === '/users/search') {
+    const query = String(url.searchParams.get('q') || '').trim();
+    if (!query) return { users: [] };
+    const me = Number(demoState.session.userId);
+    const visible = demoState.users.filter((user) => {
+      if (Number(user.id) === me || projectDemoUser(user).isDisabled) return false;
+      if (isDemoUserBlocked(me, user.id) || isDemoUserBlocked(user.id, me)) return false;
+      return true;
+    });
+    const byUsername = visible.filter((user) => user.username.toLowerCase() === query.toLowerCase());
+    const users = byUsername.length
+      ? byUsername
+      : visible.filter((user) => (user.displayName || '').toLowerCase() === query.toLowerCase());
+    if (!users.length) fail('该用户不存在', 404);
+    return { users: users.map(({ id, username, displayName, avatarUrl }) => ({ id, username, displayName, avatarUrl })) };
+  }
+  if (method === 'GET' && pathname === '/friend-requests/incoming') {
+    const me = Number(demoState.session.userId);
+    return { requests: demoState.friendRequests
+      .filter((request) => Number(request.targetId) === me && request.status === 'pending')
+      .map((request) => projectFriendRequest(request, request.requesterId)) };
+  }
+  if (method === 'GET' && pathname === '/friend-requests/outgoing') {
+    const me = Number(demoState.session.userId);
+    return { requests: demoState.friendRequests
+      .filter((request) => Number(request.requesterId) === me && ['pending', 'rejected'].includes(request.status))
+      .map((request) => projectFriendRequest(request, request.targetId)) };
+  }
+  if (method === 'POST' && pathname === '/friend-requests') {
+    const me = Number(demoState.session.userId);
+    const targetUserId = Number(body.targetUserId);
+    if (!Number.isInteger(targetUserId) || targetUserId <= 0 || targetUserId === me) fail('不能添加自己为好友');
+    const target = findDemoUser(targetUserId);
+    if (!target || projectDemoUser(target).isDisabled) fail('该用户不存在', 404);
+    if (isDemoUserBlocked(me, targetUserId) || isDemoUserBlocked(targetUserId, me)) fail('该用户不存在', 404);
+    const existing = demoState.friendRequests.find((request) =>
+      (Number(request.requesterId) === me && Number(request.targetId) === targetUserId)
+      || (Number(request.requesterId) === targetUserId && Number(request.targetId) === me));
+    if (existing) {
+      if (existing.status === 'accepted') return { request: projectFriendRequest(existing, targetUserId), created: false };
+      if (existing.status === 'pending' && Number(existing.requesterId) === targetUserId) {
+        existing.status = 'accepted';
+        existing.updatedAt = new Date().toISOString();
+        if (!demoState.friendUserIds.includes(targetUserId)) demoState.friendUserIds.push(targetUserId);
+        return { request: projectFriendRequest(existing, targetUserId), created: false };
+      }
+      if (existing.status === 'pending') return { request: projectFriendRequest(existing, targetUserId), created: false };
+      existing.status = 'pending';
+      existing.updatedAt = new Date().toISOString();
+      return { request: projectFriendRequest(existing, targetUserId), created: false };
+    }
+    const request = {
+      id: nextFriendRequestId(),
+      requesterId: me,
+      targetId: targetUserId,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    demoState.friendRequests.push(request);
+    return { request: projectFriendRequest(request, targetUserId), created: true };
+  }
+  const friendAction = pathname.match(/^\/friend-requests\/(\d+)\/(accept|reject)$/);
+  if (method === 'POST' && friendAction) {
+    const me = Number(demoState.session.userId);
+    const request = demoState.friendRequests.find((item) => Number(item.id) === Number(friendAction[1]));
+    if (!request) fail('好友请求不存在', 404);
+    if (Number(request.targetId) !== me) fail('无权操作该好友请求', 403);
+    if (request.status !== 'pending') fail('该好友请求已处理');
+    request.status = friendAction[2] === 'accept' ? 'accepted' : 'rejected';
+    request.updatedAt = new Date().toISOString();
+    if (request.status === 'accepted' && !demoState.friendUserIds.includes(Number(request.requesterId))) {
+      demoState.friendUserIds.push(Number(request.requesterId));
+    }
+    return { request: projectFriendRequest(request, request.requesterId) };
+  }
+  const friendDelete = pathname.match(/^\/friend-requests\/(\d+)$/);
+  if (method === 'DELETE' && friendDelete) {
+    const me = Number(demoState.session.userId);
+    const index = demoState.friendRequests.findIndex((item) => Number(item.id) === Number(friendDelete[1]));
+    if (index < 0) fail('好友请求不存在', 404);
+    const request = demoState.friendRequests[index];
+    if (Number(request.requesterId) !== me) fail('无权操作该好友请求', 403);
+    if (request.status !== 'pending') fail('该好友请求已处理');
+    demoState.friendRequests.splice(index, 1);
+    return { ok: true };
+  }
   if (method === 'GET' && pathname === '/contacts') {
     return contactsPayload();
   }
@@ -436,6 +536,7 @@ async function handleDemoRequest(path, options = {}) {
       (item) => item.participantIds.includes(Number(demoState.session.userId))
         && item.participantIds.includes(Number(user.id))
     );
+    if (!dm && !demoState.friendUserIds.includes(Number(user.id))) fail('请先添加对方为好友', 403);
     if (!dm) {
       dm = {
         id: demoState.nextDmId++,
@@ -606,6 +707,9 @@ async function handleDemoRequest(path, options = {}) {
       ...demoState.site,
       ...(body.siteName === undefined ? {} : { siteName: String(body.siteName).trim() }),
       ...(body.siteIconUrl === undefined ? {} : { siteIconUrl: String(body.siteIconUrl || '').trim() }),
+      ...(body.loginBgUrl === undefined ? {} : { loginBgUrl: String(body.loginBgUrl || '').trim() }),
+      ...(body.newsUrl === undefined ? {} : { newsUrl: String(body.newsUrl || '').trim() }),
+      ...(body.mailUrl === undefined ? {} : { mailUrl: String(body.mailUrl || '').trim() }),
       ...(body.colorTheme === undefined ? {} : { colorTheme: body.colorTheme })
     };
     return { site: cloneDemo(demoState.site) };

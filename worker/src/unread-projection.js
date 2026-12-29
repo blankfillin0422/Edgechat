@@ -5,6 +5,7 @@ import {
 } from "./data/unread.js";
 import { notifyUserInbox } from "./do-bridge.js";
 import { enqueueTelegramNotification } from "./integrations/telegram/notifications.js";
+import { notifyUserChannels } from "./integrations/notification-channels/send.js";
 
 function logProjectionFailure(message, data) {
 	console.warn(JSON.stringify({ message, ...data }));
@@ -17,6 +18,7 @@ export function createUnreadProjection({
 	notifyInbox = notifyUserInbox,
 	logFailure = logProjectionFailure,
 	enqueueNotification = enqueueTelegramNotification,
+	notifyChannels = notifyUserChannels,
 } = {}) {
 	async function notifyRecipient(env, room, message, userId, replyToSenderId, senderId) {
 		try {
@@ -68,6 +70,22 @@ export function createUnreadProjection({
 				});
 			} catch (error) {
 				logFailure("telegram notification projection failed", {
+					roomId: Number(room.id), userId: Number(userId),
+					error: error instanceof Error ? error.message : String(error),
+				});
+			}
+			// 个人推送（Bark / NotifyMe / ntfy / Webhook）：与 Telegram 同一触发条件
+			// （私信全推、群聊仅 @），异步直发，失败只记日志、不影响消息主流程。
+			try {
+				await notifyChannels(env, {
+					userId,
+					senderId,
+					room,
+					message,
+					kind: room.kind === "dm" ? "dm" : "mention",
+				});
+			} catch (error) {
+				logFailure("user notification channels projection failed", {
 					roomId: Number(room.id), userId: Number(userId),
 					error: error instanceof Error ? error.message : String(error),
 				});

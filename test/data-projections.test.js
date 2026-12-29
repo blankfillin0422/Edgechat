@@ -41,7 +41,6 @@ test("可见频道查询复用单个身份绑定与合并关注 projection", asy
 				description: "",
 				avatar_key: "avatars/a b.png",
 				kind: "public",
-				is_general: 1,
 				owner_display_name: "Owner",
 			is_member: 1,
 			my_role: "member",
@@ -63,7 +62,6 @@ test("可见频道查询复用单个身份绑定与合并关注 projection", asy
 			avatarKey: "avatars/a b.png",
 			avatarUrl: "/files/avatars%2Fa%20b.png",
 			kind: "public",
-			isGeneral: true,
 			ownerDisplayName: "Owner",
 		isMember: true,
 		myRole: "member",
@@ -73,7 +71,7 @@ test("可见频道查询复用单个身份绑定与合并关注 projection", asy
 		unreadCount: 2,
 		mentionUnreadCount: 1,
 	});
-	assert.match(capture.sql, /CASE WHEN c\.name = 'general' THEN 0 ELSE 1 END/);
+	assert.doesNotMatch(capture.sql, /is_general|general/);
 });
 
 	test("overview 频道 projection 不额外暴露头像字段", async () => {
@@ -84,7 +82,6 @@ test("可见频道查询复用单个身份绑定与合并关注 projection", asy
 				description: "",
 				avatar_key: "secret-key",
 				kind: "public",
-				is_general: 1,
 			created_at: "2026-07-23",
 			owner_display_name: null,
 			member_count: 2,
@@ -96,8 +93,8 @@ test("可见频道查询复用单个身份绑定与合并关注 projection", asy
 	assert.equal("avatarKey" in channel, false);
 	assert.equal("avatarUrl" in channel, false);
 	assert.equal(channel.ownerDisplayName, "未知");
-	assert.equal(channel.isGeneral, true);
-	assert.match(capture.sql, /CASE WHEN c\.name = 'general' THEN 0 ELSE 1 END/);
+	assert.equal("isGeneral" in channel, false);
+	assert.doesNotMatch(capture.sql, /is_general|general/);
 });
 
 test("DM 查询复用单个身份绑定计算拉黑与回复关注计数", async () => {
@@ -223,12 +220,18 @@ test("站点设置 projection 使用稳定默认值", async () => {
 	assert.deepEqual(await getSiteSettings(configured.db), {
 		siteName: "CFChat",
 		siteIconUrl: "/icon.png",
+		loginBgUrl: "",
+		newsUrl: "",
+		mailUrl: "",
 		colorTheme: "default",
 	});
 	const defaults = createQueryDb([]);
 	assert.deepEqual(await getSiteSettings(defaults.db), {
 		siteName: "Edgechat",
 		siteIconUrl: "",
+		loginBgUrl: "",
+		newsUrl: "",
+		mailUrl: "",
 		colorTheme: "default",
 	});
 });

@@ -376,7 +376,7 @@ export function createDemoFixtures(locale = getLocale()) {
   };
 
   return {
-    site: { siteName: 'EdgeChat Demo', siteIconUrl: '/logo.svg', colorTheme: 'default' },
+    site: { siteName: 'EdgeChat Demo', siteIconUrl: '/logo.svg', loginBgUrl: '', newsUrl: '', mailUrl: '', colorTheme: 'default' },
     session: {
       token: 'edgechat-demo-session',
       userId: 1,
@@ -387,6 +387,8 @@ export function createDemoFixtures(locale = getLocale()) {
       sessionVersion: 1
     },
     users,
+    friendUserIds: [2, 3, 7],
+    friendRequests: [],
     channels,
     dms,
 		messages,

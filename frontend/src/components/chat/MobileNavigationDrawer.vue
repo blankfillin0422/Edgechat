@@ -3,6 +3,7 @@ import { Bell, BellOff, ContactRound, LayoutDashboard, LogOut, MessageCircle, Se
 import { ref, toRef } from 'vue';
 import { useOverlayLifecycle } from '../../composables/useOverlayLifecycle.js';
 import { t } from '../../i18n.js';
+import store from '../../store.js';
 import UiAvatar from '../ui/Avatar.vue';
 import LanguageSwitch from '../ui/LanguageSwitch.vue';
 
@@ -77,9 +78,21 @@ useOverlayLifecycle({
               <LayoutDashboard :size="21" aria-hidden="true" />
               <span>{{ t('nav.admin') }}</span>
             </button>
-            <a href="https://github.com/aozorae/Edgechat" target="_blank" rel="noopener noreferrer">
-              <img src="/github.svg" width="21" height="21" alt="" />
-              <span>{{ t('nav.githubRepository') }}</span>
+            <a v-if="store.site.newsUrl" :href="store.site.newsUrl" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 5h13a1 1 0 0 1 1 1v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1z" />
+                <path d="M18 9h1a1 1 0 0 1 1 1v8a2 2 0 0 1-2 2" />
+                <line x1="8" y1="9" x2="13" y2="9" />
+                <line x1="8" y1="13" x2="11" y2="13" />
+              </svg>
+              <span>{{ t('nav.news') }}</span>
+            </a>
+            <a v-if="store.site.mailUrl" :href="store.site.mailUrl" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+              </svg>
+              <span>{{ t('nav.mail') }}</span>
             </a>
             <button type="button" class="mobile-navigation-drawer__danger" @click="emit('logout')">
               <LogOut :size="21" aria-hidden="true" />

@@ -207,26 +207,25 @@ onMounted(() => {
 }
 
 .welcome-text {
-  font-family: 'Dancing Script', cursive;
-  font-size: 56px;
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: clamp(28px, 7vw, 40px);
   font-weight: 700;
   color: var(--auth-ink, #2c4a6e);
   margin: 0 0 10px;
-  letter-spacing: 1px;
+  letter-spacing: 0;
   opacity: 0;
   animation: fadeUp 0.7s ease-out 0.8s forwards;
 }
 
 .brand-name {
-  font-family: 'Great Vibes', cursive;
-  font-size: 52px;
-  font-weight: 400;
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: clamp(22px, 5.5vw, 30px);
+  font-weight: 600;
   color: var(--auth-brand, #5b8dbf);
   margin: -8px 0 48px;
-  letter-spacing: 2px;
+  letter-spacing: 0.5px;
   opacity: 0;
   animation: fadeUp 0.7s ease-out 1s forwards;
-  text-shadow: 0 2px 8px rgba(91, 141, 191, 0.15);
 }
 
 @keyframes fadeUp {

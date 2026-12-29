@@ -121,7 +121,7 @@ test("硬删除事务失败会同时回滚文件队列、消息及成员", async
 	assert.deepEqual(harness.database.exec("PRAGMA foreign_key_check"), []);
 });
 
-test("删除入口拒绝普通成员，底层不会删除 general 或私聊", async () => {
+test("删除入口拒绝普通成员，底层只保护私聊、普通群（含 general）均可删除", async () => {
 	const harness = createHarness();
 	const id = await createGroup(harness);
 	harness.database.run("UPDATE channel_members SET role = 'member' WHERE channel_id = ?", [id]);
@@ -129,10 +129,12 @@ test("删除入口拒绝普通成员，底层不会删除 general 或私聊", as
 	assert.equal(count(harness.database, "channels", `id = ${id}`), 1);
 	harness.database.run("INSERT INTO channels (name, kind, dm_key) VALUES ('dm:1:2', 'dm', '1:2')");
 	const dmId = harness.database.exec("SELECT last_insert_rowid()")[0].values[0][0];
-	for (const channelId of [1, dmId]) {
-		assert.equal((await hardDeleteChannel(harness.env.DB, channelId)).channelsDeleted, 0);
-		assert.equal(count(harness.database, "channels", `id = ${channelId}`), 1);
-	}
+	assert.equal((await hardDeleteChannel(harness.env.DB, dmId)).channelsDeleted, 0);
+	assert.equal(count(harness.database, "channels", `id = ${dmId}`), 1);
+	// 名为 general 的群如今只是普通公开群，底层硬删除不再排除它。
+	const generalId = await createGroup(harness, "general", "public");
+	assert.equal((await hardDeleteChannel(harness.env.DB, generalId)).channelsDeleted, 1);
+	assert.equal(count(harness.database, "channels", `id = ${generalId}`), 0);
 });
 
 test("GC 复用硬删除清理历史群组，文件失败重试且保留共享引用", async () => {

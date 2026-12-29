@@ -28,7 +28,7 @@ node .github/scripts/prepare-d1-migrations.mjs --verify
 
 ### schema 后误执行历史迁移
 
-`2026-04-05-private-groups.sql` 用于旧版 channels 表升级，包含删除并重建表的语句。最新版 schema 已包含这次升级；重放时可能出现 `error in trigger add_new_user_to_general: no such table: main.channels`，即使绕过触发器也会遇到重复字段等问题。
+`2026-04-05-private-groups.sql` 用于旧版 channels 表升级，包含删除并重建表的语句。最新版 schema 已包含这次升级；重放时可能出现 `error in trigger add_new_user_to_general: no such table: main.channels`，即使绕过触发器也会遇到重复字段等问题。注意：general 系统群机制已于 2026-12-29 移除，新库不再创建 `add_new_user_to_general` 等触发器，旧库由修复清单清理触发器并删除 general 频道及全部关联数据（消息、成员、已读游标、置顶、同步事件、Telegram 映射与待发通知、桥接绑定、实时票据，附件进 R2 待删队列）；上述报错只可能出现在尚未清理的旧库上。
 
 先停止后续 SQL，保留完整错误日志，执行只读查询并把结果提供给维护者：
 
@@ -50,4 +50,4 @@ For the planner, set your own `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` an
 
 Run each command separately and continue only after success. Planning only reads D1 and writes a local SQL file; `wrangler d1 execute` applies it. A complete schema produces `baseline` decisions; recorded migrations produce `skip`. Stop deployment if planning or verification fails. Do not edit the ledger, remove triggers or force historical SQL to run.
 
-If replaying `2026-04-05-private-groups.sql` after the full schema reports `error in trigger add_new_user_to_general: no such table: main.channels`, stop further SQL and send the read-only query results above and the error log to the maintainer. This old migration rebuilds `channels`; it is not intended for the current schema. The error alone proves neither full rollback nor data loss. Do not reset the database, remove triggers, rerun the schema or rename temporary tables without checking the actual structure and backups. Historical temporary tables may lack current columns.
+If replaying `2026-04-05-private-groups.sql` after the full schema reports `error in trigger add_new_user_to_general: no such table: main.channels`, stop further SQL and send the read-only query results above and the error log to the maintainer. This old migration rebuilds `channels`; it is not intended for the current schema. Note: the general system-group triggers were removed on 2026-12-29 — new databases never create them and old ones are cleaned by the repair manifest, which also deletes the general channel and all its associated data (messages, members, read cursors, pins, sync events, Telegram mappings and pending notifications, bridge bindings, realtime tickets; attachments go to the R2 deletion queue), so this error can only appear on a legacy database that has not been cleaned yet. The error alone proves neither full rollback nor data loss. Do not reset the database, remove triggers, rerun the schema or rename temporary tables without checking the actual structure and backups. Historical temporary tables may lack current columns.

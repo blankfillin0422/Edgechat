@@ -13,13 +13,18 @@ const loading = ref(false);
 const error = ref('');
 const saving = ref(false);
 const iconUploading = ref(false);
+const bgUploading = ref(false);
 const themeSaving = ref(false);
 const iconFileInputEl = ref(null);
-const siteForm = reactive({ siteName: 'Edgechat', siteIconUrl: '' });
-const busy = computed(() => loading.value || saving.value || iconUploading.value || themeSaving.value);
+const bgFileInputEl = ref(null);
+const siteForm = reactive({ siteName: 'Edgechat', siteIconUrl: '', loginBgUrl: '', newsUrl: '', mailUrl: '' });
+const busy = computed(() => loading.value || saving.value || iconUploading.value || bgUploading.value || themeSaving.value);
 const iconPreviewUrl = computed(() => siteForm.siteIconUrl.startsWith('/files/')
   ? api.getFileUrl(siteForm.siteIconUrl)
   : resolveServerAssetUrl(siteForm.siteIconUrl));
+const bgPreviewUrl = computed(() => siteForm.loginBgUrl.startsWith('/files/')
+  ? api.getFileUrl(siteForm.loginBgUrl)
+  : resolveServerAssetUrl(siteForm.loginBgUrl));
 
 async function loadSiteSettings() {
   if (busy.value) return;
@@ -29,6 +34,9 @@ async function loadSiteSettings() {
     const payload = await api.adminSiteSettings();
     siteForm.siteName = payload.site?.siteName || 'Edgechat';
     siteForm.siteIconUrl = payload.site?.siteIconUrl || '';
+    siteForm.loginBgUrl = payload.site?.loginBgUrl || '';
+    siteForm.newsUrl = payload.site?.newsUrl || '';
+    siteForm.mailUrl = payload.site?.mailUrl || '';
     store.setSite(payload.site);
   } catch (currentError) {
     error.value = currentError.message;
@@ -39,6 +47,10 @@ async function loadSiteSettings() {
 
 function openIconPicker() {
   iconFileInputEl.value?.click();
+}
+
+function openBgPicker() {
+  bgFileInputEl.value?.click();
 }
 
 async function uploadSiteIcon(event) {
@@ -61,6 +73,27 @@ async function uploadSiteIcon(event) {
   }
 }
 
+// 登录背景图与站点图标走同一套上传流程（直传或代理上传由 api.uploadFile 决定）。
+async function uploadLoginBg(event) {
+  if (busy.value) return;
+  const file = event.target.files?.[0];
+  if (!file) {
+    return;
+  }
+
+  bgUploading.value = true;
+  error.value = '';
+  try {
+    const payload = await api.uploadFile(file);
+    siteForm.loginBgUrl = payload.file.url;
+  } catch (currentError) {
+    error.value = currentError.message;
+  } finally {
+    bgUploading.value = false;
+    event.target.value = '';
+  }
+}
+
 async function saveSiteSettings() {
   if (busy.value) return;
   saving.value = true;
@@ -69,6 +102,9 @@ async function saveSiteSettings() {
     const payload = await api.updateAdminSiteSettings(siteForm);
     siteForm.siteName = payload.site.siteName;
     siteForm.siteIconUrl = payload.site.siteIconUrl;
+    siteForm.loginBgUrl = payload.site.loginBgUrl || '';
+    siteForm.newsUrl = payload.site.newsUrl || '';
+    siteForm.mailUrl = payload.site.mailUrl || '';
     store.setSite(payload.site);
   } catch (currentError) {
     error.value = currentError.message;
@@ -106,9 +142,6 @@ onMounted(loadSiteSettings);
       <UiButton variant="secondary" size="sm" :disabled="busy" @click="openIconPicker">
         {{ iconUploading ? t('common.uploading') : t('site.uploadIcon') }}
       </UiButton>
-      <UiButton :disabled="busy" @click="saveSiteSettings">
-        {{ saving ? t('common.saving') : t('site.save') }}
-      </UiButton>
     </div>
     <div class="admin-site-preview">
       <div class="admin-site-preview__icon">
@@ -119,6 +152,41 @@ onMounted(loadSiteSettings);
         <strong>{{ siteForm.siteName || 'Edgechat' }}</strong>
         <span>{{ siteForm.siteIconUrl || t('site.noIconUrl') }}</span>
       </div>
+    </div>
+    <label class="field">
+      <span>{{ t('site.loginBgUrl') }}</span>
+      <input v-model.trim="siteForm.loginBgUrl" :disabled="busy" :readonly="!can('site.appearance.update')" :placeholder="t('site.loginBgUrlPlaceholder')" />
+    </label>
+    <div v-if="can('site.appearance.update')" class="inline-actions">
+      <input ref="bgFileInputEl" type="file" accept="image/*" hidden @change="uploadLoginBg" />
+      <UiButton variant="secondary" size="sm" :disabled="busy" @click="openBgPicker">
+        {{ bgUploading ? t('common.uploading') : t('site.uploadLoginBg') }}
+      </UiButton>
+    </div>
+    <div v-if="siteForm.loginBgUrl" class="admin-site-preview admin-site-preview--bg">
+      <img :src="bgPreviewUrl" :alt="t('site.loginBgAlt')" />
+      <div class="admin-site-preview__meta">
+        <strong>{{ t('site.loginBgAlt') }}</strong>
+        <span>{{ siteForm.loginBgUrl }}</span>
+      </div>
+    </div>
+    <p v-else class="admin-site-preview__empty">{{ t('site.noLoginBgUrl') }}</p>
+    <div class="admin-site-appearance__section">
+      <h4 class="panel-title">{{ t('site.externalLinks') }}</h4>
+      <p>{{ t('site.externalLinksDescription') }}</p>
+      <label class="field">
+        <span>{{ t('site.newsUrl') }}</span>
+        <input v-model.trim="siteForm.newsUrl" :disabled="busy" :readonly="!can('site.appearance.update')" :placeholder="t('site.newsUrlPlaceholder')" inputmode="url" type="url" />
+      </label>
+      <label class="field">
+        <span>{{ t('site.mailUrl') }}</span>
+        <input v-model.trim="siteForm.mailUrl" :disabled="busy" :readonly="!can('site.appearance.update')" :placeholder="t('site.mailUrlPlaceholder')" inputmode="url" type="url" />
+      </label>
+    </div>
+    <div v-if="can('site.appearance.update')" class="inline-actions">
+      <UiButton :disabled="busy" @click="saveSiteSettings">
+        {{ saving ? t('common.saving') : t('site.save') }}
+      </UiButton>
     </div>
     <AdminSiteTheme :disabled="busy" @saving="themeSaving = $event" />
   </UiSurface>

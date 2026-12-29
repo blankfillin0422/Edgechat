@@ -91,6 +91,200 @@ function createLegacyReadDatabase() {
 	return db;
 }
 
+function count(db, table, where) {
+	return db.exec(`SELECT COUNT(*) FROM ${table} WHERE ${where}`)[0].values[0][0];
+}
+
+// 仍带系统 general 的旧库：general 频道（id 1）有消息、成员、已读游标、置顶、
+// 同步事件、Telegram 映射与待发通知、桥接绑定、实时票据和附件；random 频道（id 2）
+// 是对照组，升级后必须原样保留。
+function createGeneralLegacyDatabase({ withTriggers = true } = {}) {
+	const db = new SQL.Database();
+	db.exec(`
+		PRAGMA foreign_keys = ON;
+
+		CREATE TABLE users (
+			id INTEGER PRIMARY KEY,
+			username TEXT NOT NULL UNIQUE,
+			deleted_at TEXT
+		);
+		CREATE TABLE channels (
+			id INTEGER PRIMARY KEY,
+			name TEXT NOT NULL UNIQUE,
+			kind TEXT NOT NULL DEFAULT 'public',
+			avatar_key TEXT,
+			deleted_at TEXT
+		);
+		CREATE TABLE channel_members (
+			channel_id INTEGER NOT NULL REFERENCES channels(id),
+			user_id INTEGER NOT NULL REFERENCES users(id),
+			role TEXT NOT NULL DEFAULT 'member',
+			invited_by INTEGER,
+			PRIMARY KEY (channel_id, user_id)
+		);
+		CREATE TABLE messages (
+			id INTEGER PRIMARY KEY,
+			channel_id INTEGER NOT NULL REFERENCES channels(id),
+			sender_id INTEGER REFERENCES users(id),
+			content TEXT NOT NULL DEFAULT '',
+			attachment_key TEXT,
+			deleted_at TEXT
+		);
+		CREATE TABLE message_reads (
+			channel_id INTEGER NOT NULL REFERENCES channels(id),
+			user_id INTEGER NOT NULL REFERENCES users(id),
+			last_read_message_id INTEGER NOT NULL DEFAULT 0,
+			PRIMARY KEY (channel_id, user_id)
+		);
+		CREATE TABLE channel_pins (
+			channel_id INTEGER PRIMARY KEY REFERENCES channels(id) ON DELETE CASCADE,
+			message_id INTEGER NOT NULL UNIQUE REFERENCES messages(id) ON DELETE CASCADE
+		);
+		CREATE TABLE message_events (
+			sequence INTEGER PRIMARY KEY AUTOINCREMENT,
+			channel_id INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+			message_id INTEGER NOT NULL,
+			event_type TEXT NOT NULL
+		);
+		CREATE TABLE message_event_compaction (
+			channel_id INTEGER PRIMARY KEY REFERENCES channels(id) ON DELETE CASCADE,
+			compacted_through INTEGER NOT NULL DEFAULT 0
+		);
+		CREATE TABLE telegram_mappings (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			channel_id INTEGER NOT NULL UNIQUE REFERENCES channels(id) ON DELETE CASCADE
+		);
+		CREATE TABLE telegram_dm_prompts (
+			user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+			channel_id INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+			prompt_message_id INTEGER NOT NULL,
+			request_message_id INTEGER NOT NULL,
+			expires_at TEXT NOT NULL
+		);
+		CREATE TABLE telegram_notification_outbox (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			sender_id INTEGER NOT NULL DEFAULT 0,
+			channel_id INTEGER NOT NULL,
+			message_id INTEGER NOT NULL,
+			kind TEXT NOT NULL DEFAULT 'mention',
+			room_name TEXT NOT NULL DEFAULT '',
+			status TEXT NOT NULL DEFAULT 'pending'
+		);
+		CREATE TABLE instance_bindings (
+			id TEXT PRIMARY KEY,
+			channel_id INTEGER NOT NULL,
+			status TEXT NOT NULL DEFAULT 'active'
+		);
+		CREATE TABLE realtime_tickets (
+			token_hash TEXT PRIMARY KEY,
+			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			room_kind TEXT,
+			room_id INTEGER,
+			expires_at TEXT NOT NULL
+		);
+		CREATE TABLE pending_r2_delete (
+			object_key TEXT PRIMARY KEY
+		);
+
+		INSERT INTO users (id, username) VALUES (1, 'alice'), (2, 'bob');
+		INSERT INTO channels (id, name, kind, avatar_key) VALUES
+			(1, 'general', 'public', 'avatars/general.png'),
+			(2, 'random', 'public', NULL);
+		INSERT INTO channel_members (channel_id, user_id) VALUES (1, 1), (1, 2), (2, 1);
+		INSERT INTO messages (id, channel_id, sender_id, content, attachment_key) VALUES
+			(1, 1, 1, 'hello', 'uploads/general-a.bin'),
+			(2, 1, 2, 'hi', NULL),
+			(3, 2, 1, 'control', 'uploads/random-a.bin');
+		INSERT INTO message_reads (channel_id, user_id, last_read_message_id) VALUES (1, 1, 2), (2, 1, 3);
+		INSERT INTO channel_pins (channel_id, message_id) VALUES (1, 1);
+		INSERT INTO message_events (channel_id, message_id, event_type) VALUES (1, 1, 'created'), (1, 2, 'created'), (2, 3, 'created');
+		INSERT INTO message_event_compaction (channel_id, compacted_through) VALUES (1, 2), (2, 3);
+		INSERT INTO telegram_mappings (channel_id) VALUES (1);
+		INSERT INTO telegram_dm_prompts (user_id, channel_id, prompt_message_id, request_message_id, expires_at)
+			VALUES (1, 1, 1, 1, '2999-01-01 00:00:00');
+		INSERT INTO telegram_notification_outbox (user_id, channel_id, message_id) VALUES (2, 1, 1), (2, 2, 3);
+		INSERT INTO instance_bindings (id, channel_id) VALUES ('bind-general', 1), ('bind-random', 2);
+		INSERT INTO realtime_tickets (token_hash, user_id, room_kind, room_id, expires_at)
+			VALUES ('ticket-general', 1, 'public', 1, '2999-01-01 00:00:00'),
+			       ('ticket-random', 1, 'public', 2, '2999-01-01 00:00:00');
+	`);
+	if (withTriggers) {
+		// 与 2026-07-28-general-channel.sql 相同的三条触发器原文。
+		db.exec(`
+			CREATE TRIGGER add_new_user_to_general
+			AFTER INSERT ON users
+			WHEN NEW.deleted_at IS NULL
+			BEGIN
+			  INSERT OR IGNORE INTO channel_members (channel_id, user_id, role, invited_by)
+			  SELECT id, NEW.id, 'member', NULL
+			  FROM channels
+			  WHERE name = 'general'
+			    AND kind = 'public'
+			    AND deleted_at IS NULL;
+			END;
+			CREATE TRIGGER prevent_general_member_removal
+			BEFORE DELETE ON channel_members
+			WHEN EXISTS (
+			  SELECT 1
+			  FROM channels
+			  WHERE id = OLD.channel_id
+			    AND name = 'general'
+			)
+			BEGIN
+			  SELECT RAISE(ABORT, 'GENERAL_MEMBERSHIP_REQUIRED');
+			END;
+			CREATE TRIGGER protect_general_channel
+			BEFORE UPDATE OF name, kind, deleted_at ON channels
+			WHEN OLD.name = 'general'
+			  AND (
+			    NEW.name != 'general'
+			    OR NEW.kind != 'public'
+			    OR NEW.deleted_at IS NOT NULL
+			  )
+			BEGIN
+			  SELECT RAISE(ABORT, 'GENERAL_CHANNEL_REQUIRED');
+			END;
+		`);
+	}
+	return db;
+}
+
+function assertGeneralRemoved(db) {
+	// 频道、消息、成员、已读游标全部清掉。
+	assert.equal(count(db, "channels", "name = 'general'"), 0);
+	assert.equal(count(db, "messages", "channel_id = 1"), 0);
+	assert.equal(count(db, "channel_members", "channel_id = 1"), 0);
+	assert.equal(count(db, "message_reads", "channel_id = 1"), 0);
+	// 级联表随频道或消息一起清掉。
+	assert.equal(count(db, "channel_pins", "channel_id = 1"), 0);
+	assert.equal(count(db, "message_events", "channel_id = 1"), 0);
+	assert.equal(count(db, "message_event_compaction", "channel_id = 1"), 0);
+	assert.equal(count(db, "telegram_mappings", "channel_id = 1"), 0);
+	assert.equal(count(db, "telegram_dm_prompts", "channel_id = 1"), 0);
+	// 无外键的派生表须显式清掉，否则留孤儿行。
+	assert.equal(count(db, "telegram_notification_outbox", "channel_id = 1"), 0);
+	assert.equal(count(db, "instance_bindings", "channel_id = 1"), 0);
+	assert.equal(count(db, "realtime_tickets", "room_id = 1"), 0);
+	// 触发器清掉，附件与头像进 R2 待删队列。
+	assert.deepEqual(
+		db.exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE '%general%'"),
+		[],
+	);
+	assert.deepEqual(
+		db.exec("SELECT object_key FROM pending_r2_delete ORDER BY object_key")[0].values,
+		[["avatars/general.png"], ["uploads/general-a.bin"]],
+	);
+	// 对照组不受影响：另一个群的消息、成员、待发通知、绑定、票据都在。
+	assert.equal(count(db, "channels", "name = 'random'"), 1);
+	assert.equal(count(db, "messages", "channel_id = 2"), 1);
+	assert.equal(count(db, "channel_members", "channel_id = 2"), 1);
+	assert.equal(count(db, "telegram_notification_outbox", "channel_id = 2"), 1);
+	assert.equal(count(db, "instance_bindings", "channel_id = 2"), 1);
+	assert.equal(count(db, "realtime_tickets", "room_id = 2"), 1);
+	assert.equal(db.exec("PRAGMA foreign_key_check").length, 0);
+}
+
 test("迁移清单覆盖全部 D1 SQL 且保持文件顺序", () => {
 	const files = readdirSync(new URL("../worker/migrations/", import.meta.url))
 		.filter((file) => file.endsWith(".sql"))
@@ -112,9 +306,57 @@ test("完整数据库只登记迁移基线，不重复执行历史 SQL", async (
 		readSql: readMigration,
 	});
 
-	assert.equal(plan.decisions.every((decision) => decision.action === "baseline"), true);
+	assert.deepEqual(
+		plan.decisions.filter(({ action }) => action !== "baseline"),
+		// 夹具数据库按旧 schema 汇总产物，仍带有 general 触发器：
+		// 修复清单按触发器存在与否触发清理，其余迁移只登记基线。
+		[{ id: "2026-12-29-remove-general-triggers", action: "repair" }],
+	);
 	assert.doesNotMatch(plan.sql, /ALTER TABLE registration_invites/);
 	assert.match(plan.sql, /CREATE TABLE IF NOT EXISTS edgechat_schema_migrations/);
+});
+
+test("旧库升级：带 general 触发器的库由修复删除 general 及全部关联数据", async () => {
+	const migration = D1_MIGRATIONS.find((item) => item.id === "2026-12-29-remove-general-channel");
+	const plan = await buildD1MigrationPlan({
+		migrations: [migration],
+		repairs: D1_REPAIRS,
+		appliedMigrations: new Map(),
+		artifacts: new Set([
+			"trigger:add_new_user_to_general",
+			"trigger:prevent_general_member_removal",
+			"trigger:protect_general_channel",
+		]),
+		readSql: readMigration,
+	});
+	assert.deepEqual(plan.decisions, [
+		{ id: "2026-12-29-remove-general-triggers", action: "repair" },
+		{ id: "2026-12-29-remove-general-channel", action: "baseline" },
+	]);
+
+	const db = createGeneralLegacyDatabase({ withTriggers: true });
+	db.exec(`BEGIN;\n${plan.sql}\nCOMMIT;`);
+	assertGeneralRemoved(db);
+	db.close();
+});
+
+test("触发器已被清掉的库由迁移本身删除 general", async () => {
+	const migration = D1_MIGRATIONS.find((item) => item.id === "2026-12-29-remove-general-channel");
+	const plan = await buildD1MigrationPlan({
+		migrations: [migration],
+		repairs: D1_REPAIRS,
+		appliedMigrations: new Map(),
+		artifacts: new Set(),
+		readSql: readMigration,
+	});
+	assert.deepEqual(plan.decisions, [
+		{ id: "2026-12-29-remove-general-channel", action: "apply" },
+	]);
+
+	const db = createGeneralLegacyDatabase({ withTriggers: false });
+	db.exec(`BEGIN;\n${plan.sql}\nCOMMIT;`);
+	assertGeneralRemoved(db);
+	db.close();
 });
 
 test("旧数据库只执行缺失的邀请次数迁移", async () => {
@@ -255,7 +497,6 @@ test("R2 引用迁移会替换已发布触发器，升级库与新装库使用�
 	const upgraded = new SQL.Database();
 	upgraded.exec(schemaSql);
 	for (const name of [
-		"prevent_general_member_removal",
 		"prevent_pending_message_attachment_insert",
 		"prevent_pending_message_attachment_update",
 		"prevent_pending_user_avatar_insert",
@@ -268,18 +509,22 @@ test("R2 引用迁移会替换已发布触发器，升级库与新装库使用�
 		upgraded.exec(`DROP TRIGGER IF EXISTS ${name}`);
 	}
 	upgraded.exec(readMigration("worker/migrations/2026-09-11-r2-cleanup-guards.sql"));
-	upgraded.exec(`CREATE TRIGGER prevent_general_member_removal
-		BEFORE DELETE ON channel_members
-		WHEN EXISTS (SELECT 1 FROM channels WHERE id = OLD.channel_id AND name = 'general')
-		BEGIN SELECT RAISE(ABORT, 'GENERAL_MEMBERSHIP_REQUIRED'); END`);
 	upgraded.exec(
 		`INSERT INTO users (id, username, display_name, password_hash, password_salt)
 		 VALUES (1, 'legacy', 'Legacy', 'hash', 'salt')`,
 	);
+	// schema 不再种子化 general：消息外键需要一个已存在的群。
+	upgraded.exec("INSERT INTO channels (id, name, kind) VALUES (1, 'legacy-room', 'public')");
 	upgraded.exec(
 		"INSERT INTO messages (channel_id, sender_id, content, attachment_key) VALUES (1, 1, 'old guard', 'missing-before-upgrade')",
 	);
 	upgraded.exec(readMigration(migration.file));
+	// 真实升级按清单顺序执行全部后续迁移；本测试的底库已是完整 schema，
+	// 其余后续迁移会重复加列，因此只应用替换站点图标触发器的 2026-12-29 迁移。
+	const loginBgMigration = D1_MIGRATIONS.find(
+		(later) => later.id === "2026-12-29-login-background",
+	);
+	upgraded.exec(readMigration(loginBgMigration.file));
 	assert.throws(
 		() => upgraded.exec(
 			"INSERT INTO messages (channel_id, sender_id, content, attachment_key) VALUES (1, 1, 'new guard', 'missing-after-upgrade')",
@@ -308,7 +553,6 @@ test("R2 引用迁移会替换已发布触发器，升级库与新装库使用�
 			.replace(/\s+/g, " ")
 			.trim();
 	for (const name of [
-		"prevent_general_member_removal",
 		"prevent_pending_message_attachment_insert",
 		"prevent_pending_message_attachment_update",
 		"prevent_pending_user_avatar_insert",

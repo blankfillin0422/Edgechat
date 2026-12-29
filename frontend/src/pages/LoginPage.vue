@@ -25,6 +25,12 @@ const form = reactive({
   password: ''
 });
 const registered = computed(() => route.query.registered === '1');
+// 后台配置的登录背景图（R2 对象经 /files/ 公开下发，外链原样使用）；为空时用渐变底色。
+const loginBgUrl = computed(() => {
+  const raw = store.site.loginBgUrl || '';
+  if (!raw) return '';
+  return raw.startsWith('/files/') ? api.getFileUrl(raw) : raw;
+});
 
 const usernameInput = ref(null);
 const passwordInput = ref(null);
@@ -68,6 +74,8 @@ async function submit(event) {
 
 <template>
   <div class="login-page">
+    <div v-if="loginBgUrl" class="login-bg" :style="{ backgroundImage: `url(${loginBgUrl})` }" aria-hidden="true"></div>
+    <div v-if="loginBgUrl" class="login-bg-overlay" aria-hidden="true"></div>
     <LanguageSwitch class="login-language-switch" />
     <div class="login-container">
       <div class="title-group">
@@ -137,7 +145,9 @@ async function submit(event) {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background-color: var(--auth-canvas, #f5f5f5);
+  box-sizing: border-box;
+  background-color: var(--auth-canvas, #eef2f6);
+  font-family: 'Inter', 'Noto Sans SC', -apple-system, 'Segoe UI', Roboto, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   position: relative;
   overflow: hidden;
 }
@@ -147,7 +157,7 @@ async function submit(event) {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: var(--auth-tide, linear-gradient(to bottom, transparent 0%, #e1ecf5 25%, #e6eff6 100%));
+  background: var(--auth-tide, linear-gradient(160deg, #f4f7fb 0%, #e4edf6 55%, #dbe7f3 100%));
   transform: translateY(100%);
   animation: tideRise 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   pointer-events: none;
@@ -157,43 +167,69 @@ async function submit(event) {
   to { transform: translateY(0); }
 }
 
+/* 后台配置的背景图盖住渐变；深色遮罩保证卡片与文字在任何图片上都可读。 */
+.login-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.login-bg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.35) 0%, rgba(15, 23, 42, 0.45) 100%);
+  pointer-events: none;
+}
+
 .login-container {
   width: 100%;
-  max-width: 420px;
+  max-width: 400px;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   position: relative;
   z-index: 1;
+  padding: 36px 32px 32px;
+  border-radius: 20px;
+  background: var(--auth-card, #ffffff);
+  box-shadow: 0 18px 50px rgba(15, 35, 60, 0.14), 0 2px 8px rgba(15, 35, 60, 0.06);
 }
 
 .title-group {
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
 }
 
 .welcome-text {
-  font-family: 'Dancing Script', cursive;
-  font-size: 56px;
+  font-family: inherit;
+  font-size: clamp(28px, 7vw, 40px);
   font-weight: 700;
-  color: var(--auth-ink, #2c4a6e);
-  margin: 0 0 10px;
-  letter-spacing: 1px;
+  line-height: 1.25;
+  color: var(--auth-ink, #1e293b);
+  margin: 0;
+  letter-spacing: 0;
   opacity: 0;
   animation: fadeUp 0.7s ease-out 0.8s forwards;
 }
 
 .brand-name {
-  font-family: 'Great Vibes', cursive;
-  font-size: 52px;
-  font-weight: 400;
-  color: var(--auth-brand, #5b8dbf);
-  margin: -8px 0 48px;
-  letter-spacing: 2px;
+  font-family: inherit;
+  font-size: clamp(22px, 5.5vw, 30px);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--auth-brand, #2563eb);
+  margin: 4px 0 28px;
+  letter-spacing: 0.5px;
   opacity: 0;
   animation: fadeUp 0.7s ease-out 1s forwards;
-  text-shadow: 0 2px 8px rgba(91, 141, 191, 0.15);
 }
 
 @keyframes fadeUp {
@@ -212,7 +248,7 @@ async function submit(event) {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .input-wrapper {
@@ -223,7 +259,7 @@ async function submit(event) {
 .custom-cursor {
   position: absolute;
   width: 3px;
-  background-color: var(--auth-ink, #2c4a6e);
+  background-color: var(--auth-ink, #1e293b);
   border-radius: 2px;
   opacity: 0;
   pointer-events: none;
@@ -241,48 +277,56 @@ async function submit(event) {
 
 .login-input {
   width: 100%;
-  height: 56px;
-  padding: 0 4px;
-  border: none;
-  background: transparent;
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--auth-ink, #2c4a6e);
+  height: 52px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid var(--auth-line, #d5dde6);
+  border-radius: 12px;
+  background: var(--auth-card, #ffffff);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--auth-ink, #1e293b);
   outline: none;
   caret-color: transparent;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .login-input::placeholder {
-  color: var(--auth-ink, #2c4a6e);
-  text-decoration: underline;
-  text-decoration-color: var(--auth-brand, #5b8dbf);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 8px;
+  color: var(--auth-muted, #64748b);
+}
+
+.login-input:focus {
+  border-color: var(--auth-brand, #2563eb);
+  box-shadow: 0 0 0 3px var(--auth-focus-ring, rgba(37, 99, 235, 0.15));
 }
 
 .login-btn {
-  width: fit-content;
-  height: auto;
+  width: 100%;
+  height: 50px;
   border: none;
-  border-bottom: 3px solid var(--auth-brand, #5b8dbf);
-  background: transparent;
-  color: var(--auth-ink, #2c4a6e);
-  font-size: 24px;
-  font-weight: 700;
+  border-radius: 12px;
+  background: var(--auth-brand, #2563eb);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1px;
   cursor: pointer;
-  transition: border-color 0.2s, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  margin: 8px auto 0;
-  letter-spacing: 2px;
-  padding: 0 4px 8px;
+  transition: background-color 0.2s, transform 0.15s;
+  margin-top: 4px;
 }
 
 .login-btn:hover:not(:disabled) {
-  border-bottom-color: var(--auth-ink, #2c4a6e);
-  transform: scale(1.04);
+  background: var(--auth-brand-hover, var(--auth-brand, #2563eb));
+}
+
+.login-btn:active:not(:disabled) {
+  transform: scale(0.99);
 }
 
 .login-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -298,7 +342,21 @@ async function submit(event) {
   top: max(16px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
   z-index: 2;
-  color: var(--auth-ink, #2c4a6e);
+  color: var(--auth-ink, #1e293b);
+  /* 背景图上方的深色遮罩处也要可读：半透明白底圆角。 */
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+}
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: 16px;
+  }
+
+  .login-container {
+    padding: 28px 20px 24px;
+    border-radius: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -314,7 +372,7 @@ async function submit(event) {
     transition: none;
   }
 
-  .login-btn:hover:not(:disabled) {
+  .login-btn:active:not(:disabled) {
     transform: none;
   }
 

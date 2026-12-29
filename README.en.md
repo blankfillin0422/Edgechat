@@ -6,10 +6,10 @@
   <p>Real-time group chats and DMs · Two-way Telegram bridging · Voice and files · Encrypted message and attachment storage</p>
 
   <p>
-    <img src="https://img.shields.io/github/license/aozorae/Edgechat?style=flat-square&color=blue" alt="license" />
-    <img src="https://img.shields.io/github/stars/aozorae/Edgechat?style=flat-square&color=orange" alt="stars" />
-    <img src="https://img.shields.io/github/forks/aozorae/Edgechat?style=flat-square" alt="forks" />
-    <img src="https://img.shields.io/github/last-commit/aozorae/Edgechat?style=flat-square" alt="last commit" />
+    <img src="https://img.shields.io/github/license/maxiang0422/Edgechat?style=flat-square&color=blue" alt="license" />
+    <img src="https://img.shields.io/github/stars/maxiang0422/Edgechat?style=flat-square&color=orange" alt="stars" />
+    <img src="https://img.shields.io/github/forks/maxiang0422/Edgechat?style=flat-square" alt="forks" />
+    <img src="https://img.shields.io/github/last-commit/maxiang0422/Edgechat?style=flat-square" alt="last commit" />
     <img src="https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square&logo=cloudflare&logoColor=white" alt="Cloudflare Workers" />
   </p>
 
@@ -17,13 +17,10 @@
     <a href="README.md">中文</a> ·
     <a href="README.en.md"><b>English</b></a> ·
     <a href="README.ja.md">日本語</a> ·
-    <a href="https://edgechat-demo.wcjxxgaq.workers.dev">Live Demo</a> ·
-    <a href="https://echat.azora.top/">Documentation</a> ·
-    <a href="https://t.me/EdgeChatlounge">Telegram Community</a>
   </p>
 
   <p>
-    <a href="https://trendshift.io/repositories/140939?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-140939" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/140939/daily?language=JavaScript" alt="aozorae%2FEdgechat | Trendshift" width="250" height="55" /></a>
+    <a href="https://trendshift.io/repositories/140939?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-140939" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/140939/daily?language=JavaScript" alt="maxiang0422%2FEdgechat | Trendshift" width="250" height="55" /></a>
   </p>
 </div>
 
@@ -31,9 +28,9 @@
 
 **EdgeChat is an open-source team chat system running on Cloudflare.** Use it to build an independent chat space for your team, project, or small community: keep discussions in groups, private matters in direct messages, and share voice messages and files whenever you need.
 
-You do not need to maintain a permanently running server. The application and data resources are deployed in your own Cloudflare account, with GitHub Actions handling automatic deployment and updates. If your members already use Telegram, you can connect the groups on both sides and let everyone keep using the chat entry point they are familiar with.
+You do not need to maintain a permanently running server. The application and data resources are deployed in your own Cloudflare account, with GitHub Actions handling automatic deployment. If your members already use Telegram, you can connect the groups on both sides and let everyone keep using the chat entry point they are familiar with.
 
-[Interface Preview](#interface-preview) · [Live Demo](#live-demo) · [Telegram Bridging](#telegram-two-way-bridging) · [Features](#features) · [Privacy and Encryption](#privacy-and-encryption) · [Deployment](#deployment) · [Local Development](#local-development)
+[Interface Preview](#interface-preview) · [Telegram Bridging](#telegram-two-way-bridging) · [Features](#features) · [Privacy and Encryption](#privacy-and-encryption) · [Deployment](#deployment) · [Local Development](#local-development)
 
 ## Direct-message voice calls
 
@@ -47,7 +44,7 @@ Starting with `2.8.0`, administrators can open **Cross-instance group binding** 
 
 Only new locally authored text, sender names, and source-instance labels are synchronized. History, attachments, reply references, edits, and deletions are not replicated. Pausing cancels backlog; resuming accepts only the new generation. Unlink stops new deliveries, but in-flight requests may finish and delivered copies remain. The admin page exposes backlog and failure/discard status.
 
-The normal Actions deployment applies the additive migration before releasing the Worker with its `INSTANCE_BRIDGE` Durable Object. No new manual secret is required; **retain every existing encryption key**. See the [setup guide](https://echat.azora.top/en/guide/instance-bridge). Both Telegram and instance-bridge outbound paths reject externally sourced messages to prevent cross-bridge propagation.
+The normal Actions deployment applies the additive migration before releasing the Worker with its `INSTANCE_BRIDGE` Durable Object. No new manual secret is required; **retain every existing encryption key**. Both Telegram and instance-bridge outbound paths reject externally sourced messages to prevent cross-bridge propagation.
 
 ## Interface Preview
 
@@ -64,9 +61,7 @@ The normal Actions deployment applies the additive migration before releasing th
 
 ## Live Demo
 
-**[Open the EdgeChat live demo →](https://edgechat-demo.wcjxxgaq.workers.dev)**
-
-Take a look at the interface before deciding whether to deploy.
+Run `npm run dev:demo` locally to try the demo site and take a look at the interface before deciding whether to deploy.
 
 The demo site reuses the production project's Vue pages, routes, state management, and real-time messaging logic. However, its API, WebSocket, file uploads, and Telegram relay are simulated in browser memory; it is not a multi-user chat room connected to a real backend.
 
@@ -124,7 +119,6 @@ This suits teams and communities that already have Telegram groups but also need
 
 - Dashboard, user management, registration invitations, and site settings.
 - Supports permanent bans and temporary bans configured in days, hours, or minutes; temporary bans lift automatically when they expire, without an additional scheduled task.
-- Compare directly with the source repository in the browser to check whether the current deployment has updates.
 
 ### 🔌 Connections and Extensions
 
@@ -198,7 +192,7 @@ Forgot the administrator password? Update the repository's `EDGECHAT_ADMIN_PASSW
 
 Messages are retained for **30 days** by default, then automatically deleted in batches by daily cleanup. Set `MESSAGE_RETENTION_DAYS` to customize this period. Existing explicit settings remain effective after upgrades; deleted messages cannot be restored.
 
-Using the GitHub Actions workflow included in the repository is recommended for deployment and subsequent updates. `Sync Upstream` checks twice daily, merges upstream releases marked with the `EdgeChat-Update: stable` / `security` commit trailer, and explicitly dispatches deployment. See the [update guide](https://echat.azora.top/en/guide/updating-fork) for setup and token permissions, and the [deployment guide](https://echat.azora.top/en/guide/actions-deploy) for `MESSAGE_RETENTION_DAYS`.
+Using the GitHub Actions workflow included in the repository is recommended for deployment and subsequent updates. See the [message retention guide](docs/message-retention.md#english) for `MESSAGE_RETENTION_DAYS`.
 
 After forking, open **Actions** in your own repository, enable workflows when GitHub prompts you, then select **`00 Deploy Worker`** near the top of the list and click **`Run workflow`**. The `00` prefix is inherited by forks for default name sorting; it does not depend on upstream pin settings. No other workflow is needed to deploy the site.
 
@@ -206,11 +200,7 @@ After completing the Cloudflare authorization and repository configuration descr
 
 Workers-native rate limiting is enabled by default. Optional Cloudflare Turnstile login verification is off by default and can be enabled under Admin → Integrations → Login Verification. See [configuration and client compatibility](docs/login-verification.md) for Secrets and manual deployment bindings.
 
-**[Quick Start](https://echat.azora.top/guide/getting-started.html) · [GitHub Actions Deployment Guide](https://echat.azora.top/guide/actions-deploy.html)**
-
 ### Manual Deployment and Docker
-
-See the [deployment documentation](https://echat.azora.top/guide/getting-started.html) for local manual deployment resource preparation, configuration, and notes.
 
 See [DOCKER.md](DOCKER.md) for Docker-related information.
 
@@ -221,9 +211,9 @@ See [DOCKER.md](DOCKER.md) for Docker-related information.
 
 <br />
 
-The `capacitor/` client bundles the Vue Web UI in its APK and uses a small amount of Kotlin to integrate with the system file picker, notifications, microphone permissions, notification conversation navigation, and external links. Its package name is `com.aozorae.edgechat.web`. On first login, enter your own EdgeChat HTTPS service address; it is not tied to a fixed deployment.
+The `capacitor/` client bundles the Vue Web UI in its APK and uses a small amount of Kotlin to integrate with the system file picker, notifications, microphone permissions, notification conversation navigation, and external links. Its package name is `com.edgechat.web`. On first login, enter your own EdgeChat HTTPS service address; it is not tied to a fixed deployment.
 
-- Package: download `edgechat-*.apk` from [GitHub Releases](https://github.com/aozorae/Edgechat/releases) and verify `SHA256SUMS.txt`.
+- Package: download `edgechat-*.apk` from [GitHub Releases](https://github.com/maxiang0422/Edgechat/releases) and verify `SHA256SUMS.txt`.
 - First use: enter your EdgeChat HTTPS service address, account, and password.
 - Local build: prepare JDK 21 and Android SDK 36, then run `npm run build:capacitor`.
 - Debug APK: `capacitor/android/app/build/outputs/apk/debug/app-debug.apk`.
@@ -235,7 +225,7 @@ Room offline database, WorkManager Outbox, and FCM are not currently included; w
 
 The legacy Jetpack Compose client has been retired. The server continues to provide `/api/v1`.
 
-See the [Android client documentation](https://echat.azora.top/guide/android.html) for complete details.
+See [capacitor/README.md](capacitor/README.md) for complete details.
 
 </details>
 
@@ -243,7 +233,7 @@ See the [Android client documentation](https://echat.azora.top/guide/android.htm
 
 ```bash
 # Get the source
-git clone https://github.com/aozorae/Edgechat.git
+git clone https://github.com/maxiang0422/Edgechat.git
 cd Edgechat
 
 # Install dependencies
@@ -283,8 +273,6 @@ The demo site uses `wrangler.demo.toml` and `.github/workflows/deploy-demo.yml`;
 
 When deploying in a non-interactive environment, set `CLOUDFLARE_API_TOKEN` in advance.
 
-The background update check automatically records the current GitHub repository, branch, and commit at build time. For accurate results, manual deployments should be built inside a Git repository from a clean commit that has already been pushed; the source repository must remain public so the browser can call the GitHub Compare API directly. This process does not create a scheduled task.
-
 PowerShell example:
 
 ```powershell
@@ -322,23 +310,21 @@ Edgechat/
 
 ## Community and Contributions
 
-For questions, feature discussions, or to share how you use the project, open an [Issue](https://github.com/aozorae/Edgechat/issues) or join the [Telegram Community](https://t.me/EdgeChatlounge).
+For questions, feature discussions, or to share how you use the project, open an [Issue](https://github.com/maxiang0422/Edgechat/issues).
 
 Code, documentation, translations, and issue reports all help improve the project. Pull Requests are welcome.
 
 Thanks to everyone who has helped EdgeChat:
 
-[![Contributors](https://contrib.rocks/image?repo=aozorae/Edgechat)](https://github.com/aozorae/Edgechat/graphs/contributors)
-
-Special thanks to [@fix221](https://github.com/fix221) for submitting [PR #31](https://github.com/aozorae/Edgechat/pull/31), which added PWA support.
+[![Contributors](https://contrib.rocks/image?repo=maxiang0422/Edgechat)](https://github.com/maxiang0422/Edgechat/graphs/contributors)
 
 ## Star History
 
-<a href="https://www.star-history.com/?type=date&repos=aozorae%2FEdgechat">
+<a href="https://www.star-history.com/?type=date&repos=maxiang0422%2FEdgechat">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&theme=dark&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=aozorae/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&theme=dark&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=maxiang0422/Edgechat&type=date&legend=top-left&sealed_token=GpyqTbdwb3a2OHOT-WlCSoSzrumr3iwtcNluTpGbcU5CuyfP4eKf9TjtDuJ2uY4XK0P6knEB6OFCkbaAMsMCO3vnGPprGvB4f4rd7kmbUNe3fJ8LNaaGVH7JZLDT7SNNy3DC-sBxZwBmfL7gP9AFv1iKX1FgYnRZuOBGcKkbWFlBuoq2TXpYIfWmoUF9" />
  </picture>
 </a>
 

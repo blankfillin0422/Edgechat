@@ -17,8 +17,4 @@ export function connectRuntimeInboxSocket() {
   return null;
 }
 
-export function getRuntimeUpdateResult() {
-  return null;
-}
-
 export function resetRuntime() {}

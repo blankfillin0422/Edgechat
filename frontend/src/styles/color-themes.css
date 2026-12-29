@@ -2,6 +2,20 @@
  * 属性选择器比路由按需加载的 :root 更具体，切换页面不会恢复旧色。
  * default 不覆盖任何变量，完整保留原主题；错误、警告、成功和在线状态不换色。
  */
+/* 默认主题的登录/注册页令牌。cream-sakura 块的选择器更具体，会覆盖这里；
+ * 未设置配色时各页 fallback 与这里一致，登录页与注册页在两个主题下都好看。 */
+:root {
+  --auth-canvas: #eef2f6;
+  --auth-tide: linear-gradient(160deg, #f4f7fb 0%, #e4edf6 55%, #dbe7f3 100%);
+  --auth-ink: #1e293b;
+  --auth-brand: #2563eb;
+  --auth-brand-hover: #1d4ed8;
+  --auth-focus-ring: rgba(37, 99, 235, 0.15);
+  --auth-muted: #64748b;
+  --auth-line: #d5dde6;
+  --auth-card: #ffffff;
+}
+
 :root[data-color-theme="cream-sakura"] {
   /* 浅粉与雾蓝承担大面积视觉；文字和焦点独立保留对比度，避免浅底白字。 */
   --site-brand: #875c79;
@@ -31,6 +45,8 @@
   --auth-tide: linear-gradient(145deg, #fff7fc 0%, #fce8f3 38%, #e7f2ff 100%);
   --auth-ink: #5f506e;
   --auth-brand: #875c79;
+  --auth-brand-hover: #75516c;
+  --auth-focus-ring: rgba(135, 92, 121, 0.16);
   --auth-muted: #71667a;
   --auth-wave-sky: #fffafd;
   --auth-wave-horizon: #f5effb;

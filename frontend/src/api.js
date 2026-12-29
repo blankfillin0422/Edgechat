@@ -142,6 +142,32 @@ export default {
   getUsers() {
     return request('/users');
   },
+  searchUsers(query) {
+    return request(`/users/search?q=${encodeURIComponent(query)}`);
+  },
+  sendFriendRequest(targetUserId) {
+    return request('/friend-requests', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: { targetUserId }
+    });
+  },
+  listIncomingFriendRequests() {
+    return request('/friend-requests/incoming');
+  },
+  listOutgoingFriendRequests() {
+    return request('/friend-requests/outgoing');
+  },
+  respondFriendRequest(requestId, action) {
+    return request(`/friend-requests/${Number(requestId)}/${action}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: {}
+    });
+  },
+  withdrawFriendRequest(requestId) {
+    return request(`/friend-requests/${Number(requestId)}`, { method: 'DELETE' });
+  },
   getContacts(options = {}) {
     return request('/contacts', options);
   },
@@ -328,6 +354,33 @@ export default {
   },
   disconnectTelegramNotifications() {
     return request('/me/telegram-notifications', { method: 'DELETE' });
+  },
+  userNotifications() {
+    return request('/me/notifications');
+  },
+  updateUserNotifications(payload) {
+    return request('/me/notifications', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload
+    });
+  },
+  testUserNotification(payload) {
+    return request('/me/notifications/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload
+    });
+  },
+  adminNotificationServers() {
+    return request('/admin/notification-servers');
+  },
+  updateAdminNotificationServers(payload) {
+    return request('/admin/notification-servers', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload
+    });
   },
   saveAdminTelegramConfig(payload) {
     return request('/admin/telegram/config', {

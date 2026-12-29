@@ -14,7 +14,7 @@ export const ADMIN_PERMISSIONS = [
   ['storage.read', 'storage', '查看存储统计', '用量摘要，不含对象路径或文件正文'],
   ['storage.scan', 'storage', '扫描存储', '每页最多 1000 个对象，单用户限速', 'storage.read'],
   ['site.read', 'site', '查看站点外观', '公开名称、图标与配色，不含安全配置'],
-  ['site.appearance.update', 'site', '修改站点外观', '仅名称、合法图标和预设配色', 'site.read'],
+  ['site.appearance.update', 'site', '修改站点外观', '仅名称、合法图标、登录背景图、外部链接和预设配色', 'site.read'],
   ['telegram.read', 'telegram', '查看 Telegram 桥接', '子管理员仅查看自己拥有的群'],
   ['telegram.mappings.manage', 'telegram', '管理 Telegram 映射', '子管理员必须是目标群主，不含 Bot 凭据', 'telegram.read', 'high'],
   ['instance_bridge.read', 'instance_bridge', '查看实例桥接', '子管理员仅查看自己拥有的群'],

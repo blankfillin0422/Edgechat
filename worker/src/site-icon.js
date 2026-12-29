@@ -28,14 +28,17 @@ function normalizedOrigins(origins) {
 	);
 }
 
-export function siteIconUrlFromStored(value) {
+// 站点图标与登录背景图共用同一套 r2: 存储格式：本地对象存 r2:<key>，外链原样存。
+export function siteFileUrlFromStored(value) {
 	const stored = String(value || "").trim();
 	if (!stored.startsWith(R2_SITE_ICON_PREFIX)) return stored;
 	const key = stored.slice(R2_SITE_ICON_PREFIX.length);
 	return key ? `/files/${encodeURIComponent(key)}` : "";
 }
 
-export function normalizeSiteIconForStorage(value, trustedOrigins = []) {
+export const siteIconUrlFromStored = siteFileUrlFromStored;
+
+export function normalizeSiteFileForStorage(value, trustedOrigins = []) {
 	const raw = String(value || "").trim();
 	if (!raw) return "";
 	if (raw.startsWith(R2_SITE_ICON_PREFIX)) return raw;
@@ -58,7 +61,7 @@ export function normalizeSiteIconForStorage(value, trustedOrigins = []) {
 	return raw.startsWith("/") ? raw : `${R2_SITE_ICON_PREFIX}${raw}`;
 }
 
-export function classifyStoredSiteIcon(value, trustedOrigins = []) {
+export function classifyStoredSiteFile(value, trustedOrigins = []) {
 	const stored = String(value || "").trim();
 	if (!stored) return { kind: "none", key: null };
 	if (stored.startsWith(R2_SITE_ICON_PREFIX)) {
@@ -89,3 +92,6 @@ export function classifyStoredSiteIcon(value, trustedOrigins = []) {
 		? { kind: "external", key: null }
 		: { kind: "local", key: stored };
 }
+
+export const normalizeSiteIconForStorage = normalizeSiteFileForStorage;
+export const classifyStoredSiteIcon = classifyStoredSiteFile;

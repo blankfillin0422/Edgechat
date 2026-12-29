@@ -28,6 +28,15 @@ function insertUser(database, username, { deleted = false } = {}) {
 	return Number(database.exec("SELECT last_insert_rowid()")[0].values[0][0]);
 }
 
+// schema 不再种子化 general：测试需要一个房间时显式建一个普通公开群。
+function createChannel(database, userId) {
+	database.run(
+		"INSERT INTO channels (name, kind, created_by) VALUES ('general', 'public', ?)",
+		[userId],
+	);
+	return Number(database.exec("SELECT last_insert_rowid()")[0].values[0][0]);
+}
+
 function scalar(database, sql) {
 	return Number(database.exec(sql)[0]?.values?.[0]?.[0] || 0);
 }
@@ -75,7 +84,7 @@ test("消息保留期默认三十天，支持自定义天数，非法值不会�
 		const database = createDatabase();
 		try {
 			const userId = insertUser(database, "retention-owner");
-			const channelId = scalar(database, "SELECT id FROM channels WHERE name = 'general'");
+			const channelId = createChannel(database, userId);
 			for (const age of ["-31 day", "-29 day", "-16 day", "-14 day", "-2 day", "-1 hour"]) {
 				database.run("INSERT INTO messages (channel_id, sender_id, content, created_at) VALUES (?, ?, 'message', datetime('now', ?))", [channelId, userId, age]);
 			}
@@ -199,7 +208,7 @@ test("R2 删除后 D1 完成批次失败时保留任务并写入退避", async (
 test("待删除占位原子阻止消息附件与头像重新引用", () => {
 	const database = createDatabase();
 	const userId = insertUser(database, "claim-owner");
-	const channelId = scalar(database, "SELECT id FROM channels WHERE name = 'general'");
+	const channelId = createChannel(database, userId);
 	database.run(
 		"INSERT INTO uploaded_files (object_key, owner_user_id) VALUES ('1/race', ?)",
 		[userId],
@@ -252,7 +261,7 @@ test("待删除对象不会继续通过文件读取授权", async () => {
 test("GC 完成删除并移除占位后，旧请求不能写入失效的本地引用", async () => {
 	const database = createDatabase();
 	const userId = insertUser(database, "stale-request");
-	const channelId = scalar(database, "SELECT id FROM channels WHERE name = 'general'");
+	const channelId = createChannel(database, userId);
 	database.run(
 		"INSERT INTO uploaded_files (object_key, owner_user_id, created_at) VALUES ('1/stale', ?, datetime('now', '-2 day'))",
 		[userId],
@@ -293,7 +302,7 @@ test("GC 完成删除并移除占位后，旧请求不能写入失效的本地�
 test("消息预检查后发生完整 GC，实际提交路径返回附件不可用业务错误", async () => {
 	const database = createDatabase();
 	const userId = insertUser(database, "submission-race");
-	const channelId = scalar(database, "SELECT id FROM channels WHERE name = 'general'");
+	const channelId = createChannel(database, userId);
 	database.run(
 		"INSERT INTO uploaded_files (object_key, owner_user_id) VALUES ('1/request-race', ?)",
 		[userId],
@@ -368,7 +377,7 @@ test("有效本地文件、文本消息、头像清空与可信外部附件保�
 	const database = createDatabase();
 	const ownerId = insertUser(database, "valid-owner");
 	const otherId = insertUser(database, "other-owner");
-	const channelId = scalar(database, "SELECT id FROM channels WHERE name = 'general'");
+	const channelId = createChannel(database, ownerId);
 	database.run(
 		"INSERT INTO uploaded_files (object_key, owner_user_id) VALUES ('1/valid', ?)",
 		[ownerId],
@@ -404,7 +413,7 @@ test("有效本地文件、文本消息、头像清空与可信外部附件保�
 test("GC 在共享预算内轮转多个步骤，失败后保留任务并可在下次续跑", async () => {
 	const database = createDatabase();
 	const userId = insertUser(database, "budget-owner");
-	const channelId = scalar(database, "SELECT id FROM channels WHERE name = 'general'");
+	const channelId = createChannel(database, userId);
 	for (let index = 0; index < 120; index += 1) {
 		database.run(
 			"INSERT INTO uploaded_files (object_key, owner_user_id, created_at) VALUES (?, ?, datetime('now', '-2 day'))",
@@ -524,9 +533,14 @@ test("硬删除用户前先持久化其 R2 清理任务", async () => {
 	);
 });
 
-test("GC 可以清理从正常建号流程进入 general 的软删用户", async () => {
+test("GC 可以清理软删用户的群成员关系（曾加入 general）", async () => {
 	const database = createDatabase();
 	const userId = insertUser(database, "deleted-general-member");
+	const channelId = createChannel(database, userId);
+	database.run(
+		"INSERT INTO channel_members (channel_id, user_id, role) VALUES (?, ?, 'member')",
+		[channelId, userId],
+	);
 	assert.equal(
 		scalar(database, `SELECT COUNT(*) FROM channel_members WHERE user_id = ${userId}`),
 		1,

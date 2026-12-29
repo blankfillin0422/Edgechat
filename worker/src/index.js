@@ -11,13 +11,12 @@ import {
 } from './auth.js';
 import { listVisibleChannels } from './data/channels.js';
 import { listUserDms } from './data/dm-queries.js';
-import { ensureGeneralChannelMembership } from './data/general-channel.js';
 import {
   createUserWithRegistrationInvite,
   getAvailableRegistrationInvite
 } from './data/registration-invites.js';
 import { getSiteSettings } from './data/site-settings.js';
-import { listActiveUsers } from './data/users.js';
+import { listFriends } from './data/friend-requests.ts';
 import { ApiError } from './errors.js';
 import { adminMiddleware, authMiddleware } from './middleware.js';
 import { registerAdminRoutes } from './api/admin.js';
@@ -35,6 +34,7 @@ import { InstanceBridge } from './do/InstanceBridge.ts';
 import { rescueBridgeDeliveries } from './integrations/instance-bridge/delivery.ts';
 import { registerChannelRoutes } from './api/channels.js';
 import { registerContactRoutes } from './api/contacts.ts';
+import { registerFriendRequestRoutes } from './api/friend-requests.ts';
 import { registerLoginNetworkRoutes } from './api/login-network.ts';
 import { registerDmRoutes } from './api/dm.js';
 import { registerCallRoutes } from './api/calls.ts';
@@ -50,6 +50,10 @@ import {
   registerTelegramPublicRoutes,
   registerTelegramNotificationRoutes
 } from './api/telegram.js';
+import {
+  registerNotificationServerAdminRoutes,
+  registerUserNotificationRoutes
+} from './api/notifications.js';
 import { pruneTelegramNotifications, rescueTelegramNotifications } from './integrations/telegram/notifications.js';
 import { ChannelRoom } from './do/ChannelRoom.js';
 import { Scheduler } from './do/Scheduler.js';
@@ -150,15 +154,13 @@ app.post('/api/register-links/:token/register', async (c) => {
   }
 
   const hashed = await hashPassword(password);
-  const userId = await createUserWithRegistrationInvite(c.env.DB, {
+  await createUserWithRegistrationInvite(c.env.DB, {
     inviteId: invite.id,
     username,
     displayName,
     passwordHash: hashed.hash,
     passwordSalt: hashed.salt
   });
-
-  await ensureGeneralChannelMembership(c.env.DB, userId);
 
   return c.json({ ok: true });
 });
@@ -260,15 +262,16 @@ app.post('/api/auth/change-password', async (c) => {
 
 app.get('/api/users', async (c) => {
   const session = c.get('session');
-  const users = await listActiveUsers(c.env.DB, session.userId);
+  // 只返回我的好友，不再返回全站用户目录。
+  const users = await listFriends(c.env.DB, session.userId);
   return c.json({ users });
 });
 
 app.get('/api/bootstrap', async (c) => {
   const session = c.get('session');
-  // schema/迁移负责历史回填，建号路径与触发器负责新增成员；初始化不再重复写入。
+  // 初始化只读：不再自动把用户加入任何群组；users 字段只含好友。
   const [users, channels, dms] = await Promise.all([
-    listActiveUsers(c.env.DB, session.userId),
+    listFriends(c.env.DB, session.userId),
     listVisibleChannels(c.env.DB, session.userId),
     listUserDms(c.env.DB, session.userId)
   ]);
@@ -280,6 +283,7 @@ app.use('/api/admin/*', adminMiddleware);
 
 registerMessageRoutes(app);
 registerContactRoutes(app);
+registerFriendRequestRoutes(app);
 registerDmRoutes(app);
 registerCallRoutes(app);
 registerUserBlockRoutes(app);
@@ -293,7 +297,9 @@ registerMaintenanceRoutes(app);
 registerStealthRoutes(app);
 registerLoginVerificationRoutes(app);
 registerTelegramAdminRoutes(app);
+registerNotificationServerAdminRoutes(app);
 registerTelegramNotificationRoutes(app);
+registerUserNotificationRoutes(app);
 registerInstanceBridgeRoutes(app);
 
 app.get('/api/ws/:kind/:id', async (c) => {

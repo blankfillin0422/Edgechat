@@ -35,7 +35,6 @@ test("Telegram 后台列出公开与私有群，但不把私信当作群聊", as
 	assert.deepEqual(
 		state.channels.map(({ name, kind }) => ({ name, kind })),
 		[
-			{ name: "general", kind: "public" },
 			{ name: "Private bridge", kind: "private" },
 		],
 	);
@@ -47,7 +46,7 @@ test("Telegram 后台列出公开与私有群，但不把私信当作群聊", as
 test("Telegram 私有群映射可供双向桥接查询，私信映射继续拒绝", async () => {
 	const DB = createTelegramDatabase();
 	const mappingId = await createTelegramMapping(DB, {
-		channelId: 2,
+		channelId: 1,
 		telegramChatId: "-100200",
 		telegramChatTitle: "Private Telegram group",
 		createdBy: 1,
@@ -67,7 +66,7 @@ test("Telegram 私有群映射可供双向桥接查询，私信映射继续拒�
 		},
 		{
 			id: mappingId,
-			channelId: 2,
+			channelId: 1,
 			channelName: "Private bridge",
 			channelKind: "private",
 			telegramChatId: "-100200",
@@ -75,12 +74,12 @@ test("Telegram 私有群映射可供双向桥接查询，私信映射继续拒�
 			enabled: true,
 		},
 	);
-	const outboundMappings = await listEnabledTelegramMappingsForChannel(DB, 2);
+	const outboundMappings = await listEnabledTelegramMappingsForChannel(DB, 1);
 	assert.equal(outboundMappings.length, 1);
 	assert.equal(outboundMappings[0].channelKind, "private");
 	assert.equal(
 		await createTelegramMapping(DB, {
-			channelId: 3,
+			channelId: 2,
 			telegramChatId: "-100300",
 			telegramChatTitle: "DM must stay local",
 			createdBy: 1,

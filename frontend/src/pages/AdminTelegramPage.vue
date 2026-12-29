@@ -2,6 +2,7 @@
 import { KeyRound, RefreshCw, Save, Trash2 } from '@lucide/vue';
 import { onMounted, reactive, ref } from 'vue';
 import api from '../api.js';
+import NotificationServersPanel from '../components/admin/NotificationServersPanel.vue';
 import UiButton from '../components/ui/Button.vue';
 import UiSurface from '../components/ui/Surface.vue';
 import { t } from '../i18n.js';
@@ -192,6 +193,8 @@ onMounted(loadState);
           </table>
         </div>
       </UiSurface>
+
+      <NotificationServersPanel />
     </div>
   </div>
 </template>

@@ -121,6 +121,9 @@ test("本站完整 URL 保存为原子保护的本地 key，外链不阻止无�
 	assert.deepEqual(await getSiteSettings(external.db), {
 		siteName: "Edgechat",
 		siteIconUrl: "https://cdn.example/icon.png",
+		loginBgUrl: "",
+		newsUrl: "",
+		mailUrl: "",
 			colorTheme: "default",
 	});
 	const externalDeletes = [];
@@ -178,7 +181,7 @@ test("管理 API 将站点图标竞态映射为明确业务错误", async () => 
 	);
 	assert.equal(response.status, 400);
 	assert.deepEqual(await response.json(), {
-		error: "站点图标文件不存在或正在清理，请重新上传",
+		error: "站点图片文件不存在或正在清理，请重新上传",
 	});
 });
 

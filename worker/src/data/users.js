@@ -60,34 +60,6 @@ export async function isUserActiveById(db, userId) {
 	return Boolean(results[0]);
 }
 
-export async function listActiveUsers(db, excludeUserId) {
-	const { results } = await db
-		.prepare(
-			`SELECT id, username, display_name, avatar_key
-			 FROM users
-			 WHERE deleted_at IS NULL
-				   AND ${activeUserSql()}
-			   AND id != ?
-			 ORDER BY display_name ASC`,
-		)
-		.bind(Number(excludeUserId))
-		.all();
-	return results.map(mapUserSummary);
-}
-
-export async function listContacts(db) {
-	const { results } = await db
-		.prepare(
-			`SELECT id, username, display_name, avatar_key
-			 FROM users
-			 WHERE deleted_at IS NULL
-			   AND ${activeUserSql()}
-			 ORDER BY display_name ASC, username ASC, id ASC`,
-		)
-		.all();
-	return results.map(mapUserSummary);
-}
-
 export async function listAdminUsers(db, offset = 0, actor = null) {
 	const { results } = await db
 		.prepare(

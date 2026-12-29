@@ -69,8 +69,8 @@ test("Capacitor Android CI builds an independent tested APK", () => {
 test("Capacitor keeps its published Android application ID", () => {
 	const config = JSON.parse(read("../capacitor/capacitor.config.json"));
 	const appBuild = read("../capacitor/android/app/build.gradle");
-	assert.equal(config.appId, "com.aozorae.edgechat.web");
-	assert.match(appBuild, /applicationId "com\.aozorae\.edgechat\.web"/);
+	assert.equal(config.appId, "com.edgechat.web");
+	assert.match(appBuild, /applicationId "com\.edgechat\.web"/);
 });
 
 test("Capacitor asks for a server at sign-in and registers the Kotlin bridge", () => {
@@ -80,10 +80,10 @@ test("Capacitor asks for a server at sign-in and registers the Kotlin bridge", (
 		"../frontend/src/components/chat/GroupSettingsDialog.vue",
 	);
 	const mainActivity = read(
-		"../capacitor/android/app/src/main/java/com/aozorae/edgechat/web/MainActivity.kt",
+		"../capacitor/android/app/src/main/java/com/edgechat/web/MainActivity.kt",
 	);
 	const plugin = read(
-		"../capacitor/android/app/src/main/java/com/aozorae/edgechat/web/nativebridge/EdgeChatNativePlugin.kt",
+		"../capacitor/android/app/src/main/java/com/edgechat/web/nativebridge/EdgeChatNativePlugin.kt",
 	);
 	assert.match(loginPage, /v-if="isCapacitorAndroid"/);
 	assert.match(loginPage, /new FormData\(event\.currentTarget\)/);
