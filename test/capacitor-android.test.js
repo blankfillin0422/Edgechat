@@ -44,6 +44,10 @@ test("Capacitor Android CI builds an independent tested APK", () => {
 	// must stay in sync with `name:` in capacitor-android-ci.yml.
 	// (Workflow files cannot be pushed by the snapshot tool, so they may
 	// land one commit later than this test — keep both sides in sync.)
+	// This test reads the workflow file itself, so the artifact name below
+	// must stay in sync with `name:` in capacitor-android-ci.yml.
+	// (Workflow files cannot be pushed by the snapshot tool, so they may
+	// land one commit later than this test — keep both sides in sync.)
 	const gradleRunner = read("../capacitor/scripts/run-gradle.mjs");
 	const appBuild = read("../capacitor/android/app/build.gradle");
 	const viteConfig = read("../frontend/vite.capacitor.config.js");
